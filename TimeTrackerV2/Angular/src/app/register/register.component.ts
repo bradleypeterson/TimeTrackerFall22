@@ -117,7 +117,7 @@ export class RegisterComponent implements OnInit {
 
           // Check if registered as instructor - if yes, show request sent to admin message and DO NOT reroute to login
           if (payload.type == 'instructor') {
-            this.successMsg = 'Request sent. Account pending admin approval.';
+            this.successMsg = 'Request sent. Account pending admin approval. (You may leave this page.)';
           } else {
             this.router.navigate(['/'], {
               queryParams: { registration: 'success' },
