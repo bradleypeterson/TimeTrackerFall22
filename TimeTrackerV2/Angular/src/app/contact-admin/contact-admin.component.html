@@ -9,7 +9,7 @@
       </div>
 
       <form *ngIf="!sent" [formGroup]="form" (ngSubmit)="submit()">
-        <p>Tell us what happened and how we can reach you.</p>
+        <p>If you forgot your password or can’t access your TimeTracker account, submit a request for an admin to review. Submitting a request does not change your password.</p>
 
         <label for="help-name">Name</label>
         <input id="help-name" class="form-control mb-3"
@@ -32,7 +32,7 @@
           formControlName="description" rows="4" maxlength="2000"
           aria-describedby="help-description-note" required></textarea>
           <small id="help-description-note" class="d-block text-danger mb-3">
-            Please don’t include passwords or reset codes.
+            Please don’t include passwords or other sensitive information in your message.
           </small>
 
         <div *ngIf="error" class="alert alert-danger" role="alert">{{ error }}</div>
@@ -42,8 +42,6 @@
         </button>
       </form>
 
-      <a [routerLink]="sent ? '/' : '/forgot-password'" class="d-block mt-3">
-        {{ sent ? 'Back to Login' : 'Back to Forgot Password' }}
-      </a>
+      <a routerLink="/" class="d-block mt-3">Back to Login</a>
     </div>
   </section>

@@ -1,5 +1,28 @@
 # TimeTrackerV2
-More documentation is found in the docs folder, 
+
+## Admin-assisted password recovery
+
+Users who forget their password select **Forgot Password** and submit a
+**Contact Admin** request. Signed-in users who know their current password
+can still change it themselves.
+
+New requests appear under **Unresolved Issues** in **View Issues**. Admins
+can use **Reply by email** to open their email app and follow up. Replies go
+to the admin’s inbox and do not appear in View Issues. Changing the request
+status does not send an automatic email.
+
+**Known limitation:** An authorized admin can reset a password, but the
+process for verifying the student’s identity and restoring access still
+needs approval. Do not send replacement passwords by email or put them in
+View Issues. Keep the request unresolved until the student can sign in,
+then mark it resolved. Reopen it if more work is needed.
+
+- **Verified locally:** Forgot Password opened Contact Admin, the submitted request appeared in View Issues, an authorized admin reset the test account’s password, and the test user signed in successfully with the new password.
+- **Pending:** Confirm the identity verification and access handoff process, then test the workflow on the Weber server once authorized access is available.
+
+See the [recovery guide](TimeTrackerV2/docs/admin-assisted-password-recovery.md)
+for the workflow and test details.
+
 ## Time Tracker 23 Hand-Off Document
 This is a pure Angular version of Weber State's TimeTracker App. Currently supports user registration and basic clock-in/clock-out.
 
@@ -98,11 +121,10 @@ The -d parameter will remove trailing logs, so omit it if you'd like logs to app
   - `pipes`: Parses time in milliseconds into hours, minutes, and seconds.
   - `project`: Displays time log information for groups; users can view and add time entries for their projects.
   - `register`: Registration page for new users to create student or instructor accounts.
-  - `resetpassword`: Enables users to reset their own passwords. Admins can also reset passwords for other users.
+  - `resetpassword`: Signed-in users who know their current password can change it. Users who forget it must submit a 
+    **Contact Admin** request for an authorized admin to handle.
   - `user`: Currently not in use.
   - `user-profile`: Displays the user’s name, pronouns, contact, and bio. Accessible through the navbar.
   - `users`: Allows admins to view and manage all users, including setting active/inactive status and changing user types.
   - `view-eval`, `view-evals`: Currently not in use.
   - `view-report`: Gathers all timecard information for each student in a project.
-
-
