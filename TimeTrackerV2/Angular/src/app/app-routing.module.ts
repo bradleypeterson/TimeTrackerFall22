@@ -28,16 +28,14 @@ import { EditProjectComponent } from './edit-project/edit-project.component';
 import { AddStudentProjectComponent } from './add-student-project/add-student-project.component';
 import { EditTimecardComponent } from './edit-timecard/edit-timecard.component';
 import { InactiveCoursesComponent } from './inactive-courses/inactive-courses.component';
-import { ForgotPasswordComponent } from './forgot-password/forgot-password.component';
 import { VerifyRecoveryEmailComponent } from './verify-recovery-email/verify-recovery-email.component';
 import { SetupRecoveryComponent } from './setup-recovery/setup-recovery.component';
-import { RecoverPasswordComponent } from './recover-password/recover-password.component';
 import { ReportIssueComponent } from './report-issue/report-issue.component'
 import { ViewIssuesComponent } from './view-issues/view-issues.component'
+import { ContactAdminComponent } from './contact-admin/contact-admin.component';
 
 const routes: Routes = [
   { path: '', component: LoginComponent },
-  { path: 'forgot-password', component: ForgotPasswordComponent }, // forgot password
   { path: 'admin-evals', component: AdminEvalsComponent, canActivate: [loginGuard] },
   { path: 'assign-evals', component: AssignEvalsComponent, canActivate: [instructGuard]},
   { path: 'course', component: CourseComponent, canActivate: [loginGuard] },  // Previously course/:id
@@ -66,9 +64,11 @@ const routes: Routes = [
   { path: 'past-courses', component: InactiveCoursesComponent, canActivate: [instructGuard] },
   { path: 'verify-recovery-email', component: VerifyRecoveryEmailComponent }, // Previously verify-recovery-email/:id
   { path: 'setup-recovery', component: SetupRecoveryComponent }, // Previously setup-recovery/:id
-  { path: 'recover-password', component: RecoverPasswordComponent }, // Previously recover-password/:id
+  { path: 'forgot-password', redirectTo: 'contact-admin', pathMatch: 'full' }, // forward to contact-admin
+  { path: 'recover-password', redirectTo: 'contact-admin', pathMatch: 'full' }, // Previously recover-password/:id
   { path: 'report-issue', component: ReportIssueComponent},
-  { path: 'view-issues', component: ViewIssuesComponent, canActivate: [adminGuard]}
+  { path: 'view-issues', component: ViewIssuesComponent, canActivate: [adminGuard]},
+  { path: 'contact-admin', component: ContactAdminComponent }, // Previously contact-admin/:id
 ];
 
 @NgModule({
@@ -98,10 +98,8 @@ export const RoutingComponents = [
   CreateCourseComponent,
   CreateProjectComponent,
   AddStudentProjectComponent,
-  ForgotPasswordComponent,
   VerifyRecoveryEmailComponent,
   SetupRecoveryComponent,
-  RecoverPasswordComponent,
   ReportIssueComponent,
   ViewIssuesComponent
 ]
