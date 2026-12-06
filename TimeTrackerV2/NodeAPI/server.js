@@ -1,65 +1,35 @@
-const cors = require("cors");
-const express = require("express");
-const https = require("https");
-const path = require("path");
-const fs = require("fs");
-const ConnectToDB = require("./Database/DBConnection.js");
-const ConnectToAudit = require("./Database/create_audit.js")
-
-
-require("./Database/seed.js"); //this runs the file seed.js to make the database if it doesn't exist
-
-const ExternalRoutes = require("./routes/routes"); //include our "routes.js" module so we can use it inside this file.  Module documentation https://www.w3schools.com/nodejs/nodejs_modules.asp
-
-// Constants
-const PORT = 8080;
-
-// Database
-let db = ConnectToDB();
-let al = ConnectToAudit();
-
-// App
-const app = express();
-const hostname = "137.190.19.215"
-
-app.use(cors({
-  origin: true, 
-  credentials: true
-}));
-
-app.use(
-  express.json({
-    extended: false,
-  })
-);
-
-app.get("/", (req, res) => {
-  return res.send("Hello World");
-});
-
-// using our routes we defined inside our "routes.js" file
-app.use("/api", ExternalRoutes); //adds our custom http responses from the file specified for "ExternalRoutes"
-
-
-const sslServer = https.createServer(
-  {
-    key: fs.readFileSync(path.join(__dirname, "certificates/key.key")), // __dirname = current directory.  And then grab the file key.pem located in the certificates folder
-    cert: fs.readFileSync(path.join(__dirname, "certificates/cert.crt")),
-  },
-  app
-);
-
-sslServer.listen(PORT, '0.0.0.0', () => {
-  console.log(`Running on https://137.190.19.215:${PORT}`);
-  if (db) {
-    console.log("Connected to the main database.");
-  }
-  if (al){
-    console.log("Connected to Audit Log")
-  }
-});
-
-app.use((err, req, res, next) => {
-  console.error(err.stack); // Log error details
-  res.status(500).send('There was an Error');
-})
+const express = require('express');
+const http = require('node:http');
+const initializeDatabases = require('./database/seed');
+async function start() {
+    process.umask(0o077);
+    await initializeDatabases();
+    const app = express();
+    app.use(express.json());
+    app.get('/', (req, res) => res.send('Hello World'));
+    // nginx serves the UI and proxies /api on the same browser origin.
+    app.use('/api', require('./routes/routes'));
+    app.use((error, req, res, next) => {
+        console.error('Request failed:', error.code || error.name || 'Error');
+        res.status(500).send('There was an Error');
+    });
+    const server = http.createServer(app);
+    const host = process.env.NODE_ENV === 'production' ? '0.0.0.0' : (process.env.NODE_HOST || '127.0.0.1');
+    server.listen(8080, host, () => {
+        console.log('Node API ready on internal HTTP port 8080; databases initialized.');
+    });
+    for (const signal of ['SIGTERM', 'SIGINT']) {
+        process.once(signal, () => {
+            server.close(() => process.exit(0));
+            setTimeout(() => process.exit(1), 10000).unref();
+        });
+    }
+    return server;
+}
+module.exports = start;
+if (require.main === module) {
+    start().catch(error => {
+        console.error('Startup failed:', error.message);
+        process.exit(1);
+    });
+}

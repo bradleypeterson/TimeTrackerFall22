@@ -3,73 +3,59 @@ More documentation is found in the docs folder,
 ## Time Tracker 23 Hand-Off Document
 This is a pure Angular version of Weber State's TimeTracker App. Currently supports user registration and basic clock-in/clock-out.
 
-## Startup Instructions
-For first time startup, navigate to the directory containing the docker-compose.yml (this should be the root) and run the following command:
+## Local development
+
+Use synthetic data. The application has Angular 18, Node.js 22, and SQLite. The browser uses HTTP on loopback for either workflow. Start only one workflow at a time because both use port 8080 for the API.
+
+### Docker Compose
+
+From `TimeTrackerV2`, run:
+
 ```bash
-docker-compose up --build
+export APP_UID="$(id -u)" APP_GID="$(id -g)"  # macOS/Linux, match the host data owner
+docker compose up --build
 ```
-For any subsequent startups, run
+
+Open `http://127.0.0.1`. Use `HTTP_PORT=8081 docker compose up --build` if port 80 is busy, then open `http://127.0.0.1:8081`. On Docker Desktop for Windows, start with the default container UID and GID. If startup reports a permissions error, check directory sharing and ownership.
+
+By default the backend uses the existing `NodeAPI/database` directory. It must be writable by the configured container user. To work with a fresh store, create a private directory and set `DATA_PATH` to its absolute path before starting. Keep existing database files in place and use a backed-up copy for testing. Source changes require a rebuild.
+
+In another terminal, from `TimeTrackerV2`, create the first administrator:
+
 ```bash
-docker-compose up -d
+# Bash or Zsh. Enter a unique password of at least 12 characters.
+printf 'Administrator password: ' >&2
+IFS= read -rs admin_password
+printf '\n' >&2
+printf '%s\n' "$admin_password" | docker compose exec -T node node scripts/create-admin.js local-admin
+unset admin_password
 ```
-The -d parameter will remove trailing logs, so omit it if you'd like logs to appear in the console. Only run with --build if you make changes to the package.json or config files on either project.
-#### Note: The database will self build when the project is first created using the seed.js
 
-## Application Stack and Development Tools
+Startup never creates a default account. The command rejects an existing username without replacing the account.
 
-### Application Stack
-- **SEAN (SQL, Express, Angular, Node)**
-- Front End: Angular 16
-- Back End: NodeJS with Express 
-- Database: SQLite3
+### Separate Angular and Node processes
 
+Install Node.js 22. From `TimeTrackerV2`, use separate terminals:
 
-### Development Tools
-- **VSCode**: [Download](https://code.visualstudio.com/download)
-  - Extensions: SQLite by alexcvzz (allows running and testing queries through VSCode)
-- **SQLite3**: [Download](https://www.sqlite.org/download.html)
-- **NodeJS**: [Download](https://nodejs.org/en/download/)
-- **Docker Desktop**: [Download](https://www.docker.com/products/docker-desktop) (Optional, depending on setup)
-- **RESTer Chrome Extension**: [Download](https://chromewebstore.google.com/detail/rester/eejfoncpjfgmeleakejdcanedmefagga?pli=1) (for HTTP requests)
-- **Command Line Installation**: 
-  - `npm install -g @angular/cli`
+```bash
+# Terminal 1
+cd NodeAPI
+npm ci
+npm start
+```
 
-## Configuring Node/Angular Servers Using Docker
+```bash
+# Terminal 2
+cd Angular
+npm ci
+npm start
+```
 
-### Steps for Package/Docker Image Installation:
-1. **Clone the repository.**
-2. **Install SQLite, NodeJS, and Docker; enable WSL2 on your system. Restart your computer post-installation.**
-   - Note: For SQLite, install both versions with “win32” in their name.
-3. **Ensure Docker Desktop is running.**
-4. **Navigate to the directory with `docker-compose.yml` and run `docker-compose up --build`.**
-5. **Wait for installation completion.** The process is complete when you see “Compiled successfully.”
-6. **Verify servers running:** Access `https://localhost:4200` for the front end and `https://localhost:8080` for the back end.
-7. **To remove Docker containers:** Run `docker-compose down`.
+Open `http://localhost:4200`. Angular proxies `/api` to Node at `127.0.0.1:8080`. The PowerShell `Start_Servers.ps1` also starts these npm entry points after dependencies are installed.
 
-### Starting/Stopping NodeJS and Angular Servers:
-#### Using Docker Desktop
-- Go to the Containers tab. Find the container named “timetrackerv2” and use the Play/Stop symbol.
+Node uses the existing `NodeAPI/database` directory unless you set `DATA_DIR` to an existing absolute writable directory. For an isolated store, use the same `DATA_DIR` when starting Node and creating its administrator. From `NodeAPI`, use the password prompt above and pipe the result to `node scripts/create-admin.js local-admin` instead of `docker compose exec`. Never point both running workflows at the same database directory.
 
-#### Using Terminal
-- Ensure Docker Desktop is running.
-- Navigate to `Root_of_the_repository\TimeTrackerV2\`.
-  - To start servers: Run `docker-compose up -d` or `docker-compose up`.
-  - To stop servers: Run `docker-compose stop` or use “Ctrl + C”.
-
-### Alternate Installation and Startup Method (Local Hardware):
-#### Using Windows PowerShell
-1. **Change execution policy to “RemoteSigned”.**
-   - Check current settings with `Get-ExecutionPolicy -List`.
-   - Set policy using `Set-ExecutionPolicy RemoteSigned -Scope LocalMachine` or `Set-ExecutionPolicy RemoteSigned -Scope CurrentUser`.
-2. **Navigate to repository directory `Root_of_the_repository\TimeTracker23\TimeTrackerV2`.**
-3. **Install packages:** Run `.\Install_Packages.ps1`.
-4. **Start the server:** Run `.\Start_Servers.ps1`.
-
-## Configuring PC for HTTPS Connections
-- Certificates are valid from 11/3/2023 to 11/2/2024. Install OpenSSL if needed to generate new certificates.
-- **Method 1**: Visit `https://localhost:8080` and `https://localhost:4200`, click “Advanced” then “Proceed to localhost (unsafe)”.
-- **Method 2**: Install certificates manually located at `Root_of_the_repository\TimeTrackerV2\NodeAPI\certificates\cert.crt` and `Root_of_the_repository\TimeTrackerV2\Angular\certificates\cert.crt`.
-  - For detailed installation steps, refer to the document.
+For a restricted deployment, use the separate `compose.production.yml` and a dedicated data mount. Production requires an explicit absolute writable `DATA_DIR`.
 
 ## Application Components
 - **Components Overview**: Located under `TimeTracker23\TimeTrackerV2\Angular\src\app`.

@@ -23,7 +23,7 @@ function runReports(database, courseID, onSend = () => {}) {
         exports: controllers,
         console: { log() {} },
         require(name) {
-            if (name === '../../Database/DBConnection') {
+            if (name === '../../database/DBConnection') {
                 return () => database;
             }
             if (name === './AuditLog') return () => {};
