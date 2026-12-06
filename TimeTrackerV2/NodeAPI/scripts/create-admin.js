@@ -4,7 +4,7 @@ const crypto = require('node:crypto');
 const initializeDatabases = require('../database/seed');
 const ConnectToDB = require('../database/DBConnection');
 
-// Batch A preserves browser compatibility. Batch B must modernize verification.
+// Match the browser’s current password hash. Use server-side verification before real-user access.
 function passwordFields(password) {
     const salt = crypto.randomBytes(16).toString('hex');
     return { salt, password: crypto.pbkdf2Sync(password, salt, 1000, 64, 'sha256').toString('hex') };
