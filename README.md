@@ -1,5 +1,5 @@
 # TimeTrackerV2
-More documentation is found in the docs folder.
+More documentation is found in the docs folder. See the [deployment guide](docs/deployment.md) and [Sprint 6 deployment testing results](docs/sprint6-deployment-testing.md).
 ## Time Tracker 23 Hand-Off Document
 TimeTracker is Weber State's app for tracking student project time. It supports user registration and basic clock-in/clock-out.
 
@@ -26,17 +26,37 @@ Open `http://127.0.0.1`. nginx serves Angular and forwards `/api` to Node. To ch
 The default database directory is `NodeAPI/database`. The Node container user needs read, write and traverse access to it. To use a fresh test store, create a private directory and set `DATA_PATH` to its absolute path before starting Compose. Leave existing databases in place. Use a backup copy if you need to test with existing data.
 
 #### Create the first administrator
-Startup creates the SQLite tables. If your database already has an administrator account, keep using it. You only need the command below for a database without an administrator you can sign in as. Open a second Bash or Zsh terminal in `TimeTrackerV2` and enter a unique test password of at least 12 characters:
+Startup creates the SQLite tables. If your database already has an administrator account, keep using it. You only need these instructions for a database without an administrator you can sign in as. Open a second terminal in `TimeTrackerV2`, using the same Compose environment settings as startup.
+
+Run **only the password prompt** for your shell first. Enter a unique test password of 12–1024 characters and press Enter. The password is hidden. Do not paste the prompt together with the commands that use the password; doing that caused password validation to fail during testing.
+
+Zsh on macOS:
+
+```zsh
+read -rs 'admin_password?Enter administrator password: '
+```
+
+Bash on Linux:
 
 ```bash
-printf 'Administrator password: ' >&2
-IFS= read -rs admin_password
-printf '\n' >&2
+IFS= read -r -s -p 'Enter administrator password: ' admin_password
+```
+
+After entering the password and returning to the shell prompt, run the commands for your setup. For local Docker development:
+
+```bash
 printf '%s\n' "$admin_password" | docker compose exec -T node node scripts/create-admin.js local-admin
 unset admin_password
 ```
 
-There is no default account. The script rejects a duplicate username without replacing it.
+For the restricted deployment, use this block instead:
+
+```bash
+printf '%s\n' "$admin_password" | docker compose -f compose.production.yml exec -T node node scripts/create-admin.js pr-test-admin
+unset admin_password
+```
+
+`local-admin` and `pr-test-admin` are example usernames. There is no default account. The script rejects a duplicate username without replacing it. The Zsh prompt and restricted deployment command were successfully tested; the Bash prompt uses Bash's syntax and was not separately recorded as tested.
 
 ## Application Stack and Development Tools
 
