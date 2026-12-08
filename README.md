@@ -128,14 +128,16 @@ The inherited PowerShell launchers were not tested.
 ## Restricted Server Deployment
 The local setups above use HTTP on loopback. The old repository certificates are expired and should not be installed or trusted.
 
-For the Ubuntu synthetic test, use `compose.production.yml` with an existing, writable absolute data directory. Its defaults mount `/srv/timetracker/data/test` at `/data` and publish nginx only at `127.0.0.1:8080`. Node has no published port. Connect by SSH forwarding, for example:
+On December 5, 2026, TimeTracker was successfully deployed to the Weber State Ubuntu 24.04 server using commit `249e9cbc90d27c61d5bd4e04d658439a1e229375`, with restricted loopback access on port 8080 through an SSH tunnel. The December 7 tests used commit `45295d3` locally on macOS. See the [testing record](docs/sprint6-deployment-testing.md) for both milestones. The server's current running state and latest deployed commit have not been reconfirmed.
+
+To run a restricted Ubuntu synthetic test, use `compose.production.yml` with an existing, writable absolute data directory. Its defaults mount `/srv/timetracker/data/test` at `/data` and publish nginx only at `127.0.0.1:8080`. Node has no published port. Connect by SSH forwarding, for example:
 
 ```bash
 ssh -N -T -o ExitOnForwardFailure=yes \
   -L 127.0.0.1:18080:127.0.0.1:8080 USER@SERVER
 ```
 
-Open `http://127.0.0.1:18080` while the tunnel is open. Keep the SSH-only instance restricted to trusted operators using synthetic data. Before using real accounts or student data, implement server-side authentication and authorization, set up trusted HTTPS, and get university approval.
+Open `http://127.0.0.1:18080` while the tunnel is open. Keep the SSH-only instance restricted to trusted operators using synthetic data. Before using real accounts or student data, implement server-side authentication and authorization, set up trusted HTTPS, and get university approval. Public deployment and real student data remain outstanding, along with dependency security issues.
 
 ## Application Components
 - **Components Overview**: Located under `TimeTrackerV2/Angular/src/app`. This list comes from the earlier hand-off. The usage notes for older components are historical.

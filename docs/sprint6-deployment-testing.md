@@ -4,6 +4,14 @@ On December 7, 2026, I tested commit `45295d3` on the `server-deployment` branch
 
 The purpose was to check the restricted synthetic deployment, administrator setup, persistence, and backup/restore process. See the [deployment guide](deployment.md) for instructions and the [README](../README.md) for local startup.
 
+## Earlier university server deployment (December 5)
+
+On December 5, 2026, I successfully deployed commit `249e9cbc90d27c61d5bd4e04d658439a1e229375` to the new Weber State server running Ubuntu 24.04. The restricted Docker deployment used loopback port 8080. I accessed the application through an SSH tunnel, verified frontend and API connectivity, and logged in with a synthetic administrator account. Direct external access to the application port was blocked.
+
+I also verified persistent SQLite storage, created a backup and verified its checksum, and tested restoration in an isolated environment. This was a successful restricted synthetic deployment. The server's current running state and latest deployed commit have not been reconfirmed.
+
+The remaining results below describe the December 7 local regression tests against `45295d3`.
+
 ## Automated tests and builds
 
 - Both Docker Compose configuration files validated successfully.
@@ -45,7 +53,7 @@ I started a separate restored application instance on port 18081. Its API worked
 
 ## Limitations and outstanding issues
 
-- Testing took place locally on macOS with Docker Desktop, not on the actual Weber State server. These results do not verify that server's configuration or deployment.
+- The December 7 regression tests took place locally on macOS with Docker Desktop. They do not reconfirm the university server's current state or latest deployed commit; the earlier restricted server deployment was verified on December 5.
 - The deployment has not been approved or verified for real student data. It remains intended for synthetic data with restricted loopback or SSH access.
 - The inherited API lacks adequate server-side authentication and authorization. Trusted HTTPS is needed before public deployment.
 - Angular npm installation reported 68 dependency vulnerabilities: 7 low, 38 moderate, 20 high, and 3 critical. These were not individually investigated or resolved.

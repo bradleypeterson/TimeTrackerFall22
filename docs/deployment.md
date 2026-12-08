@@ -1,10 +1,10 @@
 # TimeTracker deployment guide
 
-This guide is for future capstone teams running synthetic test data. The current deployment is restricted to loopback or an SSH tunnel. It is not ready for public access or real student data: the inherited API needs adequate server-side authentication and authorization, trusted HTTPS is needed before public deployment, and university approval is still required for real data.
+This guide is for future capstone teams running synthetic test data. The restricted deployment configuration uses loopback or an SSH tunnel. It is not ready for public access or real student data: the inherited API needs adequate server-side authentication and authorization, trusted HTTPS is needed before public deployment, and university approval is still required for real data.
 
 The repository contains tracked TLS private keys in its certificate folders. Do not reuse these keys for an actual public deployment; use newly issued certificates and private keys kept outside Git.
 
-See the [README](../README.md) for local startup and earlier groups' documentation, and the [Sprint 6 testing record](sprint6-deployment-testing.md) for what was checked on December 7, 2026. Those tests ran locally on macOS with Docker Desktop, not on the Weber State server.
+See the [README](../README.md) for local startup and earlier groups' documentation. TimeTracker was successfully deployed to the Weber State Ubuntu 24.04 server on December 5, 2026, using commit `249e9cbc90d27c61d5bd4e04d658439a1e229375`, with loopback port 8080 and SSH access. The December 7 regression tests used commit `45295d3` locally on macOS with Docker Desktop. The [Sprint 6 testing record](sprint6-deployment-testing.md) distinguishes both milestones. The server's current running state and latest deployed commit have not been reconfirmed. Dependency security issues also remain outstanding.
 
 ## How the application runs
 
