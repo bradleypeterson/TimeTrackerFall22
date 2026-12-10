@@ -1,13 +1,14 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, ElementRef, NgZone, OnDestroy, OnInit } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
-import { filter } from 'rxjs/operators';
+import { filter, switchMap, take, takeUntil, tap } from 'rxjs/operators';
+import { Subject } from 'rxjs';
 
 @Component({
   selector: 'app-root',
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']
 })
-export class AppComponent implements OnInit {
+export class AppComponent implements OnInit, OnDestroy {
   userType!: string;
   instructor: boolean = false;
   student: boolean = false;
@@ -17,16 +18,53 @@ export class AppComponent implements OnInit {
   userID: string = '';
   isNavbarExpanded = false;
   openMenu: 'account' | 'course' | null = null;
+  private destroyed = new Subject<void>();
 
   constructor (
     private router: Router,
+    private zone: NgZone,
+    private element: ElementRef<HTMLElement>,
   ) { }
 
   ngOnInit(): void {
     this.loadCurrentUser();
     this.router.events
-      .pipe(filter((event) => event instanceof NavigationEnd))
-      .subscribe(() => this.loadCurrentUser());
+      .pipe(
+        filter((event) => event instanceof NavigationEnd),
+        tap(() => {
+          this.loadCurrentUser();
+          this.openMenu = null;
+          this.isNavbarExpanded = false;
+        }),
+        switchMap(() => this.zone.onStable.pipe(take(1))),
+        takeUntil(this.destroyed)
+      )
+      .subscribe(() => this.focusMain());
+  }
+
+  focusMain(): void {
+    const main = this.element.nativeElement.querySelector<HTMLElement>('#main-content');
+    const heading = main?.querySelector<HTMLElement>('h1, h2, h3');
+    if (heading) heading.setAttribute('tabindex', '-1');
+    (heading || main)?.focus();
+  }
+
+  closeNavigation(event: Event): void {
+    if (!this.openMenu && !this.isNavbarExpanded) return;
+    const menu = event.target instanceof Element ? event.target.closest('.nav-menu') : null;
+    this.openMenu = null;
+    if (menu) menu.querySelector<HTMLElement>('button')?.focus();
+    else {
+      this.isNavbarExpanded = false;
+      this.element.nativeElement.querySelector<HTMLElement>('.navbar-toggler')?.focus();
+    }
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  ngOnDestroy(): void {
+    this.destroyed.next();
+    this.destroyed.complete();
   }
 
   loadCurrentUser(): void {

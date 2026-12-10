@@ -4,7 +4,7 @@
     <button class="btn btn-secondary" (click)="backToEvaluations()">Back to Evaluations</button>
   </div>
 
-  <div *ngIf="errorMessage" class="alert alert-danger">{{ errorMessage }}</div>
+  <app-feedback [error]="errorMessage"></app-feedback>
 
   <div *ngIf="responses.length > 0">
     <p><strong>Student:</strong> {{ responses[0].studentName }}</p>

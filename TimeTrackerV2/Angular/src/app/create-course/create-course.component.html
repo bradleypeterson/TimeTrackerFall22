@@ -3,19 +3,24 @@
     <hr>
 
     <form [formGroup]="createCourseForm" (ngSubmit)="onSubmit()">
-        <p class="errorText">{{ errMsg }}</p>
+        <app-feedback [error]="errMsg" errorId="course-errors"></app-feedback>
+        <p id="course-help">Complete all required fields to enable Create course.</p>
 
         <div class="form-group">
+            <label for="courseName">Course Name (required)</label>
             <input id="courseName" formControlName="courseName" type="text" class="form-control" name="courseName"
+                aria-describedby="course-errors course-help" [attr.aria-invalid]="createCourseForm.controls.courseName.touched && createCourseForm.controls.courseName.invalid"
                 placeholder="Course Name" ng-model="course.courseName" required>
         </div>
         <div class="form-group">
+            <label for="description">Course Description (required)</label>
             <input id="description" formControlName="description" type="text" class="form-control" name="description"
+                aria-describedby="course-errors course-help" [attr.aria-invalid]="createCourseForm.controls.description.touched && createCourseForm.controls.description.invalid"
                 placeholder="Course Description" ng-model="course.description" required>
         </div>
 
         <div class="form-group" *ngIf="currentUser?.type === 'admin'">
-            <label for="instructorID">Instructor</label>
+            <label for="instructorID">Instructor (required)</label>
             <select id="instructorID" formControlName="instructorID" class="form-control" required>
                 <option value="" disabled>Select an instructor</option>
                 <option *ngFor="let instructor of instructors" [value]="instructor.userID">{{ instructor.firstName }} {{ instructor.lastName }}</option>

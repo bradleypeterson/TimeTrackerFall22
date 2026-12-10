@@ -1,28 +1,27 @@
 <div id="profile">
   <h2 class="dashboard-head">Profile</h2>
-  <div *ngIf="successMsg" class="alert alert-success">{{ successMsg }}</div>
-  <div *ngIf="errMsg" class="alert alert-danger">{{ errMsg }}</div>
+  <app-feedback [success]="successMsg" [error]="errMsg"></app-feedback>
 
   <div *ngFor="let u of userProfile">
     <div class="row">
-      <div class="col-10">
+      <div class="col-12 col-md-8 col-lg-9">
         <h3 class="box-head rounded">{{ u.firstName }} {{ u.lastName }}</h3>
         <hr />
 
         <div class="row">
-          <div class="col">
+          <div class="col-12 col-sm-6">
             <h4>User Info</h4>
             <b>Pronouns:</b> {{ u.pronouns }}<br />
             <b>Contact:</b> {{ u.contact }}<br />
           </div>
-          <div class="col">
+          <div class="col-12 col-sm-6">
             <h4>Bio</h4>
             <p class="bio">{{ u.bio }}</p>
           </div>
         </div>
       </div>
 
-      <div class="col-2" *ngIf="sameUser || admin">
+      <div class="col-12 col-md-4 col-lg-3 mt-3 mt-md-0" *ngIf="sameUser || admin">
         <div class="card">
           <div class="card-header">Options</div>
           <ul class="list-group list-group-flush">

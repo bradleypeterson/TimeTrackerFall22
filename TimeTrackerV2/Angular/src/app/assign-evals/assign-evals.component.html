@@ -6,8 +6,8 @@
   <p *ngIf="courseName">Course: {{ courseName }}</p>
   <p>Select a form and active projects. Every student on the selected projects will receive the form for each project.</p>
 
-  <p *ngIf="loading" role="status">Loading projects, students, and evaluation forms...</p>
-  <div *ngIf="errorMessage" class="alert alert-danger" role="alert">{{ errorMessage }}</div>
+  <p role="status">{{ loading ? 'Loading projects, students, and evaluation forms...' : '' }}</p>
+  <app-feedback [error]="errorMessage"></app-feedback>
 
   <div *ngIf="!loading && !errorMessage" class="row mt-4">
     <div class="col-sm-6 col-12 mb-4">
@@ -78,22 +78,23 @@
         aria-describedby="assignment-selection" (click)="AssignEvals()">
         {{ isAssigning ? 'Assigning...' : 'Assign Evaluation' }}
       </button>
-      <p *ngIf="isAssigning" role="status">
-        Processing {{ completedAssignments }} of {{ totalAssignments }} student/project assignments.
-        Please stay on this page until all results are available.
+      <p role="status" aria-atomic="true">
+        {{ isAssigning ? 'Processing ' + completedAssignments + ' of ' + totalAssignments + ' student/project assignments. Please stay on this page until all results are available.' : '' }}
       </p>
     </div>
   </div>
 
-  <section *ngIf="summary" aria-labelledby="assignment-summary-heading" class="mt-3">
-    <h3 id="assignment-summary-heading">Assignment results</h3>
-    <p><strong>Form:</strong> {{ summary.formName }}</p>
-    <p><strong>Projects:</strong> {{ summary.projectNames.join(', ') }}</p>
-    <div class="alert" [class.alert-success]="summary.failed === 0" [class.alert-warning]="summary.failed > 0" role="status">
+  <div role="status" aria-atomic="true">
+    <div *ngIf="summary" class="alert" [class.alert-success]="summary.failed === 0" [class.alert-warning]="summary.failed > 0">
       Finished processing {{ summary.results.length }} student/project assignments for {{ summary.studentCount }}
       student{{ summary.studentCount === 1 ? '' : 's' }}.
       Assigned: {{ summary.assigned }}. Already assigned: {{ summary.duplicates }}. Failed or unconfirmed: {{ summary.failed }}.
     </div>
+  </div>
+  <section *ngIf="summary" aria-labelledby="assignment-summary-heading" class="mt-3">
+    <h3 id="assignment-summary-heading">Assignment results</h3>
+    <p><strong>Form:</strong> {{ summary.formName }}</p>
+    <p><strong>Projects:</strong> {{ summary.projectNames.join(', ') }}</p>
     <div class="table-responsive">
       <table class="table table-bordered">
         <caption>Results for each student and project. A student on multiple selected projects has one assignment per project.</caption>

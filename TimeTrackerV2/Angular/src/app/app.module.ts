@@ -19,6 +19,8 @@ import { CourseReportsComponent } from './course-reports/course-reports.componen
 import { EditTimecardComponent } from './edit-timecard/edit-timecard.component';
 import { InactiveCoursesComponent } from './inactive-courses/inactive-courses.component';
 import {NgxPaginationModule} from 'ngx-pagination';
+import { FeedbackComponent } from './accessibility/feedback.component';
+import { ModalDirective } from './accessibility/modal.directive';
 
 
 
@@ -44,5 +46,7 @@ import {NgxPaginationModule} from 'ngx-pagination';
         ReactiveFormsModule,
         NgChartsModule,
         MatCardModule,
-        NgxPaginationModule], providers: [UntypedFormBuilder, provideHttpClient(withInterceptorsFromDi())] })
+        NgxPaginationModule,
+        FeedbackComponent,
+        ModalDirective], providers: [UntypedFormBuilder, provideHttpClient(withInterceptorsFromDi())] })
 export class AppModule { }

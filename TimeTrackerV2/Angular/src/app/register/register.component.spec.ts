@@ -12,6 +12,7 @@ Run the test with ng test
 
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import { RegisterComponent } from './register.component';
+import { FeedbackComponent } from '../accessibility/feedback.component';
 import { ReactiveFormsModule } from '@angular/forms';
 
 ///HttpClientTestingModule fix: 
@@ -37,7 +38,7 @@ describe('RegisterComponent', () => {
 
     beforeEach(async ()=> {
         await TestBed.configureTestingModule({
-            imports: [ReactiveFormsModule], 
+            imports: [ReactiveFormsModule, FeedbackComponent],
             declarations: [RegisterComponent],
         }).compileComponents();
     });//beforeEach end

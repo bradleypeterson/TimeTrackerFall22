@@ -8,7 +8,7 @@
       name="studentSearchQuery"
       type="text"
       placeholder="Search Students"
-      aria-label="Search"
+      aria-label="Search students"
     />
     <button class="btn btn-purple btn-elevated search-students align-self-start flex-shrink-0" type="submit">
       Search
@@ -30,17 +30,20 @@
   <div class="row align-items-start">
     <div *ngFor="let studentReport of filteredStudents" class="col-12 col-md-6 col-lg-4">
       <div class="card report-card">
-        <div class="card-header" (click)="toggleCard(studentReport.id)">
+        <button type="button" class="card-header text-start w-100"
+          [attr.aria-expanded]="!!expandedCards[studentReport.id]"
+          [attr.aria-controls]="'student-report-' + studentReport.id"
+          [attr.aria-label]="'Student report for ' + studentReport.studentName"
+          (click)="toggleCard(studentReport.id)">
           <img
             src="../../assets/Images/icons8-dropdown-50.png"
-            alt="Expand/Collapse"
-            class="expandArrow"
-            [id]="studentReport.id"
+            alt=""
+            [class]="expandedCards[studentReport.id] ? 'collapseArrow' : 'expandArrow'"
           />
           {{ studentReport.studentName }}
-        </div>
-        <div *ngIf="instructor || admin">
-          <div class="card-body" *ngIf="expandedCards[studentReport.id]">
+        </button>
+        <div [id]="'student-report-' + studentReport.id" [hidden]="!expandedCards[studentReport.id]">
+          <div class="card-body" *ngIf="(instructor || admin) && expandedCards[studentReport.id]">
             <div class="d-flex flex-wrap gap-2 mb-3">
               <button
                 class="btn btn-purple btn-sm"

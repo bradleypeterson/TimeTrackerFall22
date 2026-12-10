@@ -1,7 +1,8 @@
 import {ComponentFixture, TestBed, inject} from '@angular/core/testing';
 import { UserProfileComponent } from './user-profile.component';
+import { FeedbackComponent } from '../accessibility/feedback.component';
 import { ActivatedRoute } from '@angular/router';
-import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { Router, NavigationExtras} from '@angular/router';
 import {CommonModule } from'@angular/common';
 import { of } from 'rxjs';
@@ -29,10 +30,9 @@ describe('UserProfileComponent', ()=>{
     });
 
     await TestBed.configureTestingModule({
-      imports: [CommonModule],
+      imports: [CommonModule, FeedbackComponent, HttpClientTestingModule],
       declarations: [UserProfileComponent],
       providers: [
-        provideHttpClientTesting(),
         {
           provide: ActivatedRoute,
           useValue: {
@@ -68,6 +68,8 @@ describe('UserProfileComponent', ()=>{
     fixture = TestBed.createComponent(UserProfileComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
+    httpMock = TestBed.inject(HttpTestingController);
+    httpMock.expectOne(`${environment.apiURL}/api/UserProfile/30`).flush(mockUser);
 
 
     
@@ -80,6 +82,7 @@ describe('UserProfileComponent', ()=>{
 
   afterEach(()=>{
     httpMock.verify(); //Cleans up any outstanding requests
+    fixture.destroy();
     localStorage.removeItem('currentUser');
   });
 

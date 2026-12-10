@@ -3,13 +3,11 @@
     <div class="col"></div>
     <!-- Extra col div for some auto bootstrap centering -->
     <div class="card mt-5 col-10 col-sm-6 col-md-5 col-xl-3">
-      <div class="card-header">Register</div>
+      <h1 class="card-header h4">Register</h1>
       <div class="card-body">
         <form [formGroup]="registrationForm" (ngSubmit)="onSubmit()">
-          <div>
-            <p class="errorText">{{ errMsg }}</p>
-            <p class="successText">{{ successMsg }}</p>
-          </div>
+          <app-feedback [error]="errMsg" [success]="successMsg" errorId="registration-errors"></app-feedback>
+          <label for="username">Username</label>
           <div class="input-group">
             <div class="input-group-prepend">
               <span
@@ -20,6 +18,8 @@
             </div>
             <input
               id="username"
+              autocomplete="username"
+              aria-describedby="registration-errors"
               formControlName="username"
               type="text"
               class="form-control bg-light"
@@ -30,6 +30,7 @@
               required
             />
           </div>
+          <label for="firstName" class="mt-2">First Name</label>
           <div class="input-group" style="margin-top: 1px">
             <div class="input-group-prepend">
               <span
@@ -45,6 +46,7 @@
             </div>
             <input
               id="firstName"
+              autocomplete="given-name"
               formControlName="firstName"
               type="text"
               class="form-control bg-light"
@@ -59,6 +61,7 @@
               required
             />
           </div>
+          <label for="lastName" class="mt-2">Last Name</label>
           <div class="input-group" style="margin-top: 1px">
             <div class="input-group-prepend">
               <span
@@ -74,6 +77,7 @@
             </div>
             <input
               id="lastName"
+              autocomplete="family-name"
               formControlName="lastName"
               type="text"
               class="form-control bg-light"
@@ -88,6 +92,8 @@
               required
             />
           </div>
+          <fieldset class="mt-2">
+          <legend class="h6">Account type (required)</legend>
           <div class="input-group" style="margin-top: 1px">
             <div class="input-group-prepend">
               <span
@@ -129,6 +135,8 @@
               </div>
             </div>
           </div>
+          </fieldset>
+          <label for="password" class="mt-2">Password</label>
           <div class="input-group" style="margin-top: 1px">
             <div class="input-group-prepend">
               <span
@@ -144,6 +152,8 @@
             </div>
             <input
               id="password"
+              autocomplete="new-password"
+              aria-describedby="password-help registration-errors"
               formControlName="password"
               [type]="showPassword ? 'text' : 'password'"
               class="form-control bg-light"
@@ -175,7 +185,7 @@
               ></i>
             </button>
           </div>
-          <div class="small text-muted mt-2 mb-2">
+          <div id="password-help" class="small text-muted mt-2 mb-2">
             Use a long, unique password. Avoid names, common phrases, and
             passwords you use elsewhere.
 
@@ -189,6 +199,7 @@
             </div>
           </div>
 
+          <label for="repeatPassword">Repeat Password</label>
           <div class="input-group" style="margin-top: 1px">
             <div class="input-group-prepend">
               <span
@@ -199,6 +210,8 @@
             </div>
             <input
               id="repeatPassword"
+              autocomplete="new-password"
+              aria-describedby="registration-errors"
               formControlName="repeatPassword"
               [type]="showRepeatPassword ? 'text' : 'password'"
               class="form-control bg-light"

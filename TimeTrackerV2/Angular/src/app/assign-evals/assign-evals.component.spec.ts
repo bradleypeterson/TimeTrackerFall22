@@ -6,6 +6,7 @@ import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { AssignEvalsComponent } from './assign-evals.component';
 import { environment } from '../../environments/environment';
+import { FeedbackComponent } from '../accessibility/feedback.component';
 
 describe('AssignEvalsComponent assignment workflow', () => {
   let fixture: ComponentFixture<AssignEvalsComponent>;
@@ -26,7 +27,7 @@ describe('AssignEvalsComponent assignment workflow', () => {
     localStorage.setItem('currentUser', JSON.stringify({ userID: 2, type: 'instructor' }));
     await TestBed.configureTestingModule({
       declarations: [AssignEvalsComponent],
-      imports: [CommonModule, FormsModule, HttpClientTestingModule, RouterTestingModule],
+      imports: [CommonModule, FormsModule, HttpClientTestingModule, RouterTestingModule, FeedbackComponent],
     }).compileComponents();
     navigate = spyOn(TestBed.inject(Router), 'navigate').and.returnValue(Promise.resolve(true));
     fixture = TestBed.createComponent(AssignEvalsComponent);

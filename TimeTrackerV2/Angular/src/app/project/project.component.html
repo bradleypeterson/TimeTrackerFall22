@@ -1,6 +1,5 @@
 <button class="btn btn-purple btn-sm" (click)="GoBackToCourse()">Back to Course</button>
-<div *ngIf="successMsg" class="alert alert-success">{{ successMsg }}</div>
-<div *ngIf="errMsg" class="alert alert-danger">{{ errMsg }}</div>
+<app-feedback [success]="successMsg" [error]="errMsg"></app-feedback>
 <h2>{{project?.projectName}}</h2>
 
 <!-- Instructor Add Students, Edit, and Delete buttons -->
@@ -20,7 +19,8 @@
     <div class="row">
         <div class="col-12 col-md-6">
             <div *ngIf="pieChartLabels.length != 0" class="chart-container">
-                <canvas baseChart [type]="'pie'" [datasets]="pieChartDatasets" [labels]="pieChartLabels"
+                <p class="visually-hidden">Project time totals are listed in the Team Times table below.</p>
+                <canvas aria-hidden="true" baseChart [type]="'pie'" [datasets]="pieChartDatasets" [labels]="pieChartLabels"
                     [options]="pieChartOptions" [plugins]="pieChartPlugins" [legend]="pieChartLegend">
                 </canvas>
             </div>
@@ -46,11 +46,9 @@
                 </div>
                 <!--Time Row-->
                 <div class="row center">
-                    <h1>{{hours}}:{{minutes}}:{{seconds}}</h1>
+                    <p class="h1" role="timer" aria-label="Elapsed time" aria-live="off">{{hours}}:{{minutes}}:{{seconds}}</p>
                 </div>
-                <div class="row center" *ngIf="timerStopped">
-                    <p>Timer stopped at {{totalTime}}. Add a description and save the time entry.</p>
-                </div>
+                <p role="status" aria-atomic="true">{{ TimerRunning ? 'Timer running.' : timerStopped ? 'Timer stopped at ' + totalTime + '. Add a description and save the time entry.' : '' }}</p>
                 <!--Start/Stop Buttons-->
                 <div class="gap-2 d-md-flex justify-content-md-center">
                   <button (click)="toggleTimer()" type="button" class="btn"
@@ -62,9 +60,12 @@
                 <div class="gap-4 d-md-flex justify-content-md-center">
                     <form [formGroup]="autoForm" (ngSubmit)="autoSubmit()">
                         <div class="row mt-2">
-                            <input formControlName="description" type="text" placeholder="Work Description"
+                            <label for="auto-description">Work Description (required)</label>
+                            <input id="auto-description" formControlName="description" type="text" placeholder="Work Description"
+                                aria-describedby="auto-save-help"
                                 class="form-control" required>
                         </div>
+                        <p id="auto-save-help" class="mt-2">Stop the timer and enter a work description to enable Save Time Entry.</p>
                         <div class="d-grid d-md-flex justify-content-md-center">
                             <!-- For debugging purposes only -->
                             <!--<p>
@@ -84,24 +85,27 @@
                     <form [formGroup]="manualForm" (ngSubmit)="manualSubmit()">
                         <!-- Start time row -->
                         <div class="row mt-2">
-                            <label for="Start">Start Time</label>
-                            <input formControlName="timecardStart" type="datetime-local" id="Start" class="form-control"
+                            <label for="manual-start">Start Time</label>
+                            <input formControlName="timecardStart" type="datetime-local" id="manual-start" class="form-control"
+                                [attr.aria-invalid]="!!manualForm.errors?.dateRange" aria-describedby="manual-range-error manual-save-help"
                                 required>
                         </div>
                         <!-- End time row -->
                         <div class="row mt-2">
-                            <label for="End">End Time</label>
-                            <input formControlName="timecardEnd" type="datetime-local" id="End" class="form-control"
+                            <label for="manual-end">End Time</label>
+                            <input formControlName="timecardEnd" type="datetime-local" id="manual-end" class="form-control"
+                                [attr.aria-invalid]="!!manualForm.errors?.dateRange" aria-describedby="manual-range-error manual-save-help"
                                 required>
                         </div>
-                        <div *ngIf="manualForm.errors?.dateRange" class="row mt-2 errorText">
-                            Your "Start Time" has to be before your "End Time"
-                        </div>
+                        <app-feedback errorId="manual-range-error"
+                            [error]="manualForm.errors?.dateRange ? 'Start Time must be before End Time.' : ''"></app-feedback>
                         <!-- Description row -->
                         <div class="row mt-2">
-                            <input formControlName="description" type="text" placeholder="Work Description"
+                            <label for="manual-description">Work Description (required)</label>
+                            <input id="manual-description" formControlName="description" type="text" placeholder="Work Description"
                                 class="form-control" required>
                         </div>
+                        <p id="manual-save-help" class="mt-2">Enter a description and a valid time range to enable Submit.</p>
                         <div class="d-grid d-md-flex justify-content-md-center">
                             <!-- For debugging purposes only -->
                             <!--<p>
@@ -109,9 +113,8 @@
                                 timecardEnd valid {{manualForm.controls.timecardEnd.valid}}
                                 description valid {{manualForm.controls.description.valid}}
                             </p>-->
-                            <!-- The reason why we are checking every individual field instead of the form to see if it is valid is because the form is only validated when you submit it -->
                             <button type="submit" class="btn btn-purple mt-2"
-                                [disabled]="!(!manualForm.errors?.dateRange && manualForm.controls.description.valid)">Submit</button>
+                                [disabled]="manualForm.invalid">Submit</button>
                         </div>
                     </form>
                 </div>
@@ -226,7 +229,8 @@
     <div class="row">
         <div class="col-12 col-md-6">
             <div *ngIf="pieChartLabels.length != 0" class="chart-container">
-                <canvas baseChart [type]="'pie'" [datasets]="pieChartDatasets" [labels]="pieChartLabels"
+                <p class="visually-hidden">Project time totals are listed in the Team Times table below.</p>
+                <canvas aria-hidden="true" baseChart [type]="'pie'" [datasets]="pieChartDatasets" [labels]="pieChartLabels"
                     [options]="pieChartOptions" [plugins]="pieChartPlugins" [legend]="pieChartLegend">
                 </canvas>
             </div>
@@ -305,7 +309,8 @@
         <div class="col-12 row">
             <div class="col-12 col-md-6">
                 <div *ngIf="pieChartLabels.length != 0" class="chart-container">
-                    <canvas baseChart [type]="'pie'" [datasets]="pieChartDatasets" [labels]="pieChartLabels"
+                    <p class="visually-hidden">Project time totals are listed in the Team Times table below.</p>
+                    <canvas aria-hidden="true" baseChart [type]="'pie'" [datasets]="pieChartDatasets" [labels]="pieChartLabels"
                         [options]="pieChartOptions" [plugins]="pieChartPlugins" [legend]="pieChartLegend">
                     </canvas>
                 </div>
@@ -333,27 +338,30 @@
                             </div>
                             <!-- Start time row -->
                             <div class="row mt-2">
-                                <label for="Start">Start Time</label>
-                                <input formControlName="timecardStart" type="datetime-local" id="Start"
+                                <label for="instructor-start">Start Time</label>
+                                <input formControlName="timecardStart" type="datetime-local" id="instructor-start"
+                                    [attr.aria-invalid]="!!instructorManualForm.errors?.dateRange" aria-describedby="instructor-range-error instructor-save-help"
                                     class="form-control" required>
                             </div>
                             <!-- End time row -->
                             <div class="row mt-2">
-                                <label for="End">End Time</label>
-                                <input formControlName="timecardEnd" type="datetime-local" id="End" class="form-control"
+                                <label for="instructor-end">End Time</label>
+                                <input formControlName="timecardEnd" type="datetime-local" id="instructor-end" class="form-control"
+                                    [attr.aria-invalid]="!!instructorManualForm.errors?.dateRange" aria-describedby="instructor-range-error instructor-save-help"
                                     required>
                             </div>
-                            <div *ngIf="instructorManualForm.errors?.dateRange" class="row mt-2 errorText">
-                                Your "Start Time" has to be before your "End Time"
-                            </div>
+                            <app-feedback errorId="instructor-range-error"
+                                [error]="instructorManualForm.errors?.dateRange ? 'Start Time must be before End Time.' : ''"></app-feedback>
                             <!-- Description row -->
                             <div class="row mt-2">
-                                <input formControlName="description" type="text" placeholder="Work Description"
+                                <label for="instructor-description">Work Description (required)</label>
+                                <input id="instructor-description" formControlName="description" type="text" placeholder="Work Description"
                                     class="form-control" required>
                             </div>
+                            <p id="instructor-save-help" class="mt-2">Select a student, enter a description and a valid time range to enable Submit.</p>
                             <div class="d-grid d-md-flex justify-content-md-center">
                                 <button type="submit" class="btn btn-purple mt-2"
-                                    [disabled]="!(!instructorManualForm.errors?.dateRange && instructorManualForm.controls.description.valid && instructorManualForm.controls.studentID.valid)">Submit</button>
+                                    [disabled]="instructorManualForm.invalid">Submit</button>
                             </div>
                         </form>
                     </div>

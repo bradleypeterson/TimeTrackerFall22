@@ -3,9 +3,10 @@
   <hr />
 
   <form [formGroup]="editTimecardForm" (ngSubmit)="onSubmit()">
-    <p class="errorText">{{ errMsg }}</p>
+    <app-feedback [error]="errMsg" errorId="timecard-errors"></app-feedback>
 
     <div class="form-group">
+      <label for="studentName">Student</label>
       <input
         id="studentName"
         formControlName="studentName"
@@ -20,6 +21,8 @@
       <label for="timeIn"><strong>Time In</strong></label>
       <input
         id="timeIn"
+        [attr.aria-invalid]="!!editTimecardForm.errors?.dateRange"
+        aria-describedby="timecard-range-error timecard-errors"
         formControlName="timeIn"
         type="datetime-local"
         class="form-control"
@@ -31,6 +34,8 @@
       <label for="timeOut"><strong>Time Out</strong></label>
       <input
         id="timeOut"
+        [attr.aria-invalid]="!!editTimecardForm.errors?.dateRange"
+        aria-describedby="timecard-range-error timecard-errors"
         formControlName="timeOut"
         type="datetime-local"
         class="form-control"
@@ -39,12 +44,8 @@
       />
     </div>
 
-    <div
-      *ngIf="editTimecardForm.errors?.dateRange && !errMsg"
-      class="mt-2 errorText"
-    >
-      Time Out must be later than Time In.
-    </div>
+    <app-feedback errorId="timecard-range-error"
+      [error]="editTimecardForm.errors?.dateRange && !errMsg ? 'Time Out must be later than Time In.' : ''"></app-feedback>
 
     <div class="form-group">
       <label for="description"><strong>Work description</strong></label>

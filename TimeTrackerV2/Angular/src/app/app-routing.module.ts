@@ -30,33 +30,33 @@ import { EditTimecardComponent } from './edit-timecard/edit-timecard.component';
 import { InactiveCoursesComponent } from './inactive-courses/inactive-courses.component';
 
 const routes: Routes = [
-  { path: '', component: LoginComponent },
-  { path: 'admin-evals', component: AdminEvalsComponent, canActivate: [loginGuard] },
-  { path: 'assign-evals', component: AssignEvalsComponent, canActivate: [instructGuard]},
-  { path: 'course', component: CourseComponent, canActivate: [loginGuard] },  // Previously course/:id
-  { path: 'courses', component: CoursesComponent, canActivate: [studentGuard] },
-  { path: 'dashboard', component: DashboardComponent, canActivate: [loginGuard] },
-  { path: 'eval', component: EvalComponent, canActivate: [loginGuard] },
-  { path: 'group', component: GroupComponent, canActivate: [loginGuard] },
-  { path: 'manage-evals', component: ManageEvalsComponent, canActivate: [instructGuard]},
-  { path: 'project', component: ProjectComponent, canActivate: [loginGuard]},  // Previously project/:id
-  { path: 'register', component: RegisterComponent },
-  { path: 'profile', component: UserProfileComponent, canActivate: [loginGuard]},  // Previously profile/:id
-  { path: 'edit-profile', component: EditProfileComponent, canActivate: [loginGuard]},
-  { path: 'user', component: UserComponent, canActivate: [loginGuard] },
-  { path: 'users', component: UsersComponent, canActivate: [adminGuard] },
-  { path: 'view-eval', component: ViewEvalComponent, canActivate: [instructGuard] },
-  { path: 'view-evals', component: ViewEvalsComponent, canActivate: [instructGuard] },
-  { path: 'report', component: ViewReportComponent, canActivate: [loginGuard] },
-  { path: 'resetpassword', component: ResetpasswordComponent, canActivate: [loginGuard] },
-  { path: 'add-courses', component: AddCoursesComponent, canActivate: [instructGuard] },
-  { path: 'create-course', component: CreateCourseComponent, canActivate: [instructGuard] },
-  { path: 'edit-course', component: EditCourseComponent, canActivate: [instructGuard] },  // Previously edit-course/:id
-  { path: 'create-project', component: CreateProjectComponent, canActivate: [instructGuard] },  // Previously create-project/:id
-  { path: 'edit-project', component: EditProjectComponent, canActivate: [instructGuard] },  // Previously edit-project/:id
-  { path: 'add-students-project', component: AddStudentProjectComponent, canActivate: [instructGuard] },  // Previously add-students-project/:id
-  { path: 'edit-timecard', component: EditTimecardComponent, canActivate: [instructGuard] },  // Previously edit-timecard/:id
-  { path: 'past-courses', component: InactiveCoursesComponent, canActivate: [instructGuard] },
+  { path: '', title: 'Login | TimeTracker', component: LoginComponent },
+  { path: 'admin-evals', title: 'All evaluations | TimeTracker', component: AdminEvalsComponent, canActivate: [loginGuard] },
+  { path: 'assign-evals', title: 'Assign evaluations | TimeTracker', component: AssignEvalsComponent, canActivate: [instructGuard]},
+  { path: 'course', title: 'Course | TimeTracker', component: CourseComponent, canActivate: [loginGuard] },
+  { path: 'courses', title: 'Courses | TimeTracker', component: CoursesComponent, canActivate: [studentGuard] },
+  { path: 'dashboard', title: 'Dashboard | TimeTracker', component: DashboardComponent, canActivate: [loginGuard] },
+  { path: 'eval', title: 'Complete evaluation | TimeTracker', component: EvalComponent, canActivate: [loginGuard] },
+  { path: 'group', title: 'Group | TimeTracker', component: GroupComponent, canActivate: [loginGuard] },
+  { path: 'manage-evals', title: 'Manage evaluation forms | TimeTracker', component: ManageEvalsComponent, canActivate: [instructGuard]},
+  { path: 'project', title: 'Project | TimeTracker', component: ProjectComponent, canActivate: [loginGuard]},
+  { path: 'register', title: 'Register | TimeTracker', component: RegisterComponent },
+  { path: 'profile', title: 'Profile | TimeTracker', component: UserProfileComponent, canActivate: [loginGuard]},
+  { path: 'edit-profile', title: 'Edit profile | TimeTracker', component: EditProfileComponent, canActivate: [loginGuard]},
+  { path: 'user', title: 'User | TimeTracker', component: UserComponent, canActivate: [loginGuard] },
+  { path: 'users', title: 'Manage users | TimeTracker', component: UsersComponent, canActivate: [adminGuard] },
+  { path: 'view-eval', title: 'Evaluation responses | TimeTracker', component: ViewEvalComponent, canActivate: [instructGuard] },
+  { path: 'view-evals', title: 'Evaluation results | TimeTracker', component: ViewEvalsComponent, canActivate: [instructGuard] },
+  { path: 'report', title: 'Detailed report | TimeTracker', component: ViewReportComponent, canActivate: [loginGuard] },
+  { path: 'resetpassword', title: 'Reset password | TimeTracker', component: ResetpasswordComponent, canActivate: [loginGuard] },
+  { path: 'add-courses', title: 'Add courses | TimeTracker', component: AddCoursesComponent, canActivate: [instructGuard] },
+  { path: 'create-course', title: 'Create course | TimeTracker', component: CreateCourseComponent, canActivate: [instructGuard] },
+  { path: 'edit-course', title: 'Edit course | TimeTracker', component: EditCourseComponent, canActivate: [instructGuard] },
+  { path: 'create-project', title: 'Create project | TimeTracker', component: CreateProjectComponent, canActivate: [instructGuard] },
+  { path: 'edit-project', title: 'Edit project | TimeTracker', component: EditProjectComponent, canActivate: [instructGuard] },
+  { path: 'add-students-project', title: 'Manage project students | TimeTracker', component: AddStudentProjectComponent, canActivate: [instructGuard] },
+  { path: 'edit-timecard', title: 'Edit timecard | TimeTracker', component: EditTimecardComponent, canActivate: [instructGuard] },
+  { path: 'past-courses', title: 'Past courses | TimeTracker', component: InactiveCoursesComponent, canActivate: [instructGuard] },
 ];
 
 @NgModule({

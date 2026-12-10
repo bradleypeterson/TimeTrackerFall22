@@ -3,13 +3,18 @@
     <hr>
 
     <form [formGroup]="editProjectForm" (ngSubmit)="onSubmit()">
-        <p class="errorText">{{ errMsg }}</p>
+        <app-feedback [error]="errMsg" errorId="project-errors"></app-feedback>
+        <p id="project-help">Complete both required fields to enable Save Changes.</p>
 
         <div class="form-group">
-            <input id="projectName" formControlName="projectName" type="text" class="form-control" name="projectName" placeholder="Project Name" ng-model="project.projectName" required>
+            <label for="projectName">Project Name (required)</label>
+            <input id="projectName" formControlName="projectName" type="text" class="form-control" name="projectName" placeholder="Project Name" ng-model="project.projectName" required
+                aria-describedby="project-errors project-help" [attr.aria-invalid]="editProjectForm.controls.projectName.touched && editProjectForm.controls.projectName.invalid">
         </div>
         <div class="form-group">
-            <input id="description" formControlName="description" type="text" class="form-control" name="description" placeholder="Project Description" ng-model="project.description" required>
+            <label for="description">Project Description (required)</label>
+            <input id="description" formControlName="description" type="text" class="form-control" name="description" placeholder="Project Description" ng-model="project.description" required
+                aria-describedby="project-errors project-help" [attr.aria-invalid]="editProjectForm.controls.description.touched && editProjectForm.controls.description.invalid">
         </div>
         <div class="form-group">
                 <input id="isActive" formControlName="isActive" type="checkbox" class="form-check-input" name="isActive" ng-model="project.isActive">
@@ -18,7 +23,7 @@
 
         <div class="btn-group">
             <button type="submit" class="btn btn-success" [disabled]="!(editProjectForm.controls.projectName.valid && editProjectForm.controls.description.valid)">Save Changes</button>
-            <button class="btn btn-danger" (click)="NavigateBackToProject()">Cancel</button>
+            <button type="button" class="btn btn-danger" (click)="NavigateBackToProject()">Cancel</button>
         </div>
     </form>
 </div>

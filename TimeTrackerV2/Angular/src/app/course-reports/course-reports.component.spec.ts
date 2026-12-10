@@ -66,6 +66,24 @@ describe('CourseReportsComponent refresh', () => {
     expect(fixture.nativeElement.textContent).toContain('This user has not been assigned to any projects yet.');
   });
 
+  it('uses a named disclosure button and keeps expanded state and its panel connected', () => {
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector('.report-card button.card-header');
+    const panel = fixture.nativeElement.querySelector('#' + button.getAttribute('aria-controls'));
+    expect(button.type).toBe('button');
+    expect(button.getAttribute('aria-label')).toContain('Student A');
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(panel.hidden).toBeTrue();
+    button.click();
+    fixture.detectChanges();
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(panel.hidden).toBeFalse();
+    expect(panel.textContent).toContain('History Project');
+    button.click();
+    fixture.detectChanges();
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(panel.hidden).toBeTrue();
+  });
+
   it('clears reports, search results, and expanded cards on an empty refresh', () => {
     component.studentSearchQuery = 'Student A';
     component.searchStudents();

@@ -23,3 +23,16 @@
   .bio {
     white-space: pre-line;
   }
+
+  :host {
+    overflow-wrap: anywhere;
+  }
+
+  .row > * {
+    min-width: 0;
+  }
+
+  button {
+    max-width: 100%;
+    white-space: normal;
+  }
