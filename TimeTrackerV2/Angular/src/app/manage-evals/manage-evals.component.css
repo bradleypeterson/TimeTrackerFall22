@@ -14,15 +14,19 @@ h5{
     position: relative; /* Positioning context for badge */
 }
 
-.badge {
-    position: absolute; /* Removes badge from normal flow */
-    left: calc(50% + 75px); /* Positions badge to right of button */
-    margin: 0px 10px;
-    padding: 5px 10px;
-    font-size: 0.75rem;
-    /* Centers vertically */
-    top: 50%;
-    transform: translateY(-50%);
+.form-section-note,
+.form-results-count {
+    color: #495057;
+}
+
+.form-card .card-title {
+    font-size: 1.1rem;
+    overflow-wrap: anywhere;
+}
+
+.archived-form {
+    background-color: #e9ecef;
+    border-style: dashed;
 }
 
 .form-select {

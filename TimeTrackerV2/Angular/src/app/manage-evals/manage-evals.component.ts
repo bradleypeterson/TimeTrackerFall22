@@ -7,7 +7,7 @@ import { environment } from '../../environments/environment';
 interface EvalTemplate {
   templateID: string;
   templateName: string;
-  isArchived: boolean;
+  isArchived: boolean | number;
 }
 
 interface Question {
@@ -27,6 +27,7 @@ interface CreateTemplateResponse {
 }
 
 type NewFormStep = 'name' | 'questions';
+type FormStatusFilter = 'all' | 'active' | 'archived';
 
 @Component({
     selector: 'app-manage-evals',
@@ -56,6 +57,10 @@ export class ManageEvalsComponent implements OnInit {
   errorMessage = '';
   newFormStep: NewFormStep = 'name';
   newFormQuestionCount = 0;
+  formSearch = '';
+  formStatusFilter: FormStatusFilter = 'all';
+  loadingTemplates = true;
+  templateLoadError = '';
 
   constructor(private http: HttpClient) {}
 
@@ -78,6 +83,8 @@ export class ManageEvalsComponent implements OnInit {
   }
 
   loadTemplates() {
+    this.loadingTemplates = true;
+    this.templateLoadError = '';
     this.http
       .get<EvalTemplate[]>(
         `${environment.apiURL}/api/templates/${this.evaluatorID}`
@@ -85,14 +92,49 @@ export class ManageEvalsComponent implements OnInit {
       )
       .subscribe(
         (data) => {
-          this.templates = data;
+          this.templates = data.map((template) => ({
+            ...template,
+            templateID: String(template.templateID),
+          }));
+          this.loadingTemplates = false;
           console.log('Fetched Templates:', data);
         },
         (error) => {
-          this.errorMessage = error.error?.message || 'Unable to load evaluation forms.';
+          this.loadingTemplates = false;
+          this.templateLoadError = error.error?.message || 'Unable to load evaluation forms.';
           console.error('Error fetching templates:', error);
         }
       );
+  }
+
+  get activeTemplates(): EvalTemplate[] {
+    return this.templates.filter((template) => !template.isArchived);
+  }
+
+  get archivedTemplates(): EvalTemplate[] {
+    return this.templates.filter((template) => !!template.isArchived);
+  }
+
+  get filteredTemplates(): EvalTemplate[] {
+    const search = this.formSearch.trim().toLowerCase();
+    return this.templates.filter((template) =>
+      template.templateName.toLowerCase().includes(search) &&
+      (this.formStatusFilter === 'all' ||
+        (this.formStatusFilter === 'archived' ? !!template.isArchived : !template.isArchived))
+    );
+  }
+
+  get filteredActiveTemplates(): EvalTemplate[] {
+    return this.filteredTemplates.filter((template) => !template.isArchived);
+  }
+
+  get filteredArchivedTemplates(): EvalTemplate[] {
+    return this.filteredTemplates.filter((template) => !!template.isArchived);
+  }
+
+  clearFormFilters(): void {
+    this.formSearch = '';
+    this.formStatusFilter = 'all';
   }
 
   LoadQuestionTypes() {

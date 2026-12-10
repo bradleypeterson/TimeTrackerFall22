@@ -1,5 +1,5 @@
 <div class="manage-evals">
-  <div class="d-flex justify-content-between align-items-center mb-3">
+  <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start gap-3 mb-3">
     <div>
       <h2>Manage Evaluation Forms</h2>
       <p>Choose a form to edit its questions, or create a new form.</p>
@@ -12,42 +12,95 @@
   <div *ngIf="statusMessage" class="alert alert-success">{{ statusMessage }}</div>
   <div *ngIf="errorMessage" class="alert alert-danger">{{ errorMessage }}</div>
 
+  <div class="row g-2 align-items-end mb-3">
+    <div class="col-12 col-sm">
+      <label for="form-search" class="form-label">Search forms by name</label>
+      <input id="form-search" type="search" class="form-control" [(ngModel)]="formSearch"
+        placeholder="Enter a form name" aria-describedby="form-results-count" />
+    </div>
+    <div class="col-12 col-sm-4">
+      <label for="form-status-filter" class="form-label">Form status</label>
+      <select id="form-status-filter" class="form-select" [(ngModel)]="formStatusFilter">
+        <option value="all">All forms</option>
+        <option value="active">Active only</option>
+        <option value="archived">Archived only</option>
+      </select>
+    </div>
+    <div class="col-12 col-sm-auto">
+      <button type="button" class="btn btn-outline-secondary" (click)="clearFormFilters()"
+        [disabled]="!formSearch && formStatusFilter === 'all'">Clear Filters</button>
+    </div>
+  </div>
+
+  <p *ngIf="loadingTemplates" role="status">Loading evaluation forms...</p>
+  <div *ngIf="templateLoadError" class="alert alert-danger" role="alert">
+    {{ templateLoadError }}
+    <button type="button" class="btn btn-outline-danger btn-sm ms-2" (click)="loadTemplates()">Retry</button>
+  </div>
+  <ng-container *ngIf="!loadingTemplates && !templateLoadError">
+    <p id="form-results-count" class="form-results-count" role="status">
+      Showing {{ filteredTemplates.length }} of {{ templates.length }} forms.
+    </p>
+    <div *ngIf="templates.length === 0" class="alert alert-info">
+      No evaluation forms yet. Select Create Evaluation Form to begin.
+    </div>
+    <div *ngIf="templates.length > 0 && filteredTemplates.length === 0" class="alert alert-info">
+      No forms match your search and status filter. Try another name or clear the filters.
+    </div>
+  </ng-container>
+
   <div class="row">
     <div class="col-md-4 mb-3">
-      <h3>Active Forms</h3>
-      <div *ngIf="templates.length === 0" class="alert alert-info">
-        No evaluation forms yet. Create one to begin.
-      </div>
-      <div *ngFor="let template of templates" class="card mb-2" [class.border-primary]="selectedTemplateId === template.templateID" [hidden]="template.isArchived">
-        <div class="card-body">
-          <h5 class="card-title">{{ template.templateName }}</h5>
-          <button type="button" class="btn btn-purple btn-sm me-2" (click)="selectTemplate(template)">
-            Edit Questions
-          </button>
-          <button type="button" class="btn btn-outline-secondary btn-sm me-2" (click)="openRenameModal(template)">
-            Rename
-          </button>
-          <button type="button" class="btn btn-outline-danger btn-sm" (click)="archiveTemplate(template)">
-            Archive
-          </button>
-        </div>
-      </div>
-      <h3 class="mt-4">Archived Forms</h3>
-      <div *ngFor="let template of templates" class="card mb-2" [hidden]="!template.isArchived">
-        <div class="card-body">
-          <h5 class="card-title">{{ template.templateName }}</h5>
-          <span class="badge bg-secondary">Archived</span>
-        </div>
-      </div>
+      <ng-container *ngIf="!loadingTemplates && !templateLoadError">
+        <section *ngIf="formStatusFilter !== 'archived'" aria-labelledby="active-forms-heading">
+          <h3 id="active-forms-heading">Active Forms ({{ activeTemplates.length }})</h3>
+          <p class="form-section-note">Available to edit and assign from an active course.</p>
+          <div *ngIf="templates.length > 0 && activeTemplates.length === 0" class="alert alert-info">
+            No active forms yet. Select Create Evaluation Form to create one.
+          </div>
+          <div *ngFor="let template of filteredActiveTemplates" class="card form-card mb-2"
+            [class.border-primary]="selectedTemplateId === template.templateID">
+            <div class="card-body">
+              <span class="badge bg-success mb-2">Active</span>
+              <h4 class="card-title">{{ template.templateName }}</h4>
+              <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-purple btn-sm" (click)="selectTemplate(template)">
+                  Edit Questions
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" (click)="openRenameModal(template)">
+                  Rename
+                </button>
+                <button type="button" class="btn btn-outline-danger btn-sm" (click)="archiveTemplate(template)">
+                  Archive
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section *ngIf="formStatusFilter !== 'active'" class="mt-4" aria-labelledby="archived-forms-heading">
+          <h3 id="archived-forms-heading">Archived Forms ({{ archivedTemplates.length }})</h3>
+          <p class="form-section-note">Kept for history. Archived forms cannot be edited or assigned again.</p>
+          <div *ngIf="templates.length > 0 && archivedTemplates.length === 0" class="alert alert-info">
+            No archived forms. Forms you archive will appear here.
+          </div>
+          <div *ngFor="let template of filteredArchivedTemplates" class="card form-card archived-form mb-2">
+            <div class="card-body">
+              <span class="badge bg-secondary mb-2">Archived</span>
+              <h4 class="card-title mb-0">{{ template.templateName }}</h4>
+            </div>
+          </div>
+        </section>
+      </ng-container>
     </div>
 
     <div class="col-md-8">
       <div *ngIf="!selectedTemplateId" class="form-container">
         <h3>Select an evaluation form</h3>
-        <p>Choose a form on the left to add or edit its questions.</p>
+        <p>Choose an active form from the list to add or edit its questions.</p>
       </div>
 
       <div *ngIf="selectedTemplateId" class="form-container">
+        <span class="badge bg-success mb-2">Active form selected</span>
         <h3>Edit Questions for {{ selectedTemplateName }}</h3>
         <p>Add Question saves a new question immediately. Save All Changes saves edits to existing questions.</p>
 
