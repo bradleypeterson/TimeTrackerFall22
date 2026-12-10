@@ -6,9 +6,15 @@
 <div [ngSwitch]="true">
     <div *ngSwitchCase="instructor">
         <div class="btn-group">
-            <button class="btn btn-purple" (click)="AddStudents()">Manage Project Students</button>
-            <button class="btn btn-secondary" (click)="Edit()">Edit</button>
-            <button class="btn btn-danger" (click)="delete()">Delete</button>
+            <div title="Drop or add students to course">
+                <button class="btn btn-purple" (click)="AddStudents()">Manage Project Students</button>
+            </div>
+            <div title="Edits the current project">
+                <button class="btn btn-secondary" (click)="Edit()">Edit</button>
+            </div>
+            <div title="Deletes the current project">
+                <button class="btn btn-danger" (click)="delete()">Delete</button>
+            </div>
         </div>
     </div>
 </div>
@@ -63,7 +69,7 @@
                             <label for="auto-description">Work Description (required)</label>
                             <input id="auto-description" formControlName="description" type="text" placeholder="Work Description"
                                 aria-describedby="auto-save-help"
-                                class="form-control" required>
+                                class="form-control description-input" maxlength="250" required>
                         </div>
                         <p id="auto-save-help" class="mt-2">Stop the timer and enter a work description to enable Save Time Entry.</p>
                         <div class="d-grid d-md-flex justify-content-md-center">
@@ -85,25 +91,35 @@
                     <form [formGroup]="manualForm" (ngSubmit)="manualSubmit()">
                         <!-- Start time row -->
                         <div class="row mt-2">
+                            <label for="manual-date">Date</label>
+                            <input formControlName="datecard" type="date" id="manual-date" class="form-control"
+                                [attr.aria-invalid]="!!(manualForm.errors?.dateCheck || manualForm.errors?.midnightOvershoot)"
+                                aria-describedby="manual-date-error manual-range-error manual-save-help"
+                                max="{{defaultDate}}" required>
+                        </div>
+                        <div class="row mt-2">
                             <label for="manual-start">Start Time</label>
-                            <input formControlName="timecardStart" type="datetime-local" id="manual-start" class="form-control"
-                                [attr.aria-invalid]="!!manualForm.errors?.dateRange" aria-describedby="manual-range-error manual-save-help"
+                            <input formControlName="timecardStart" type="time" id="manual-start" class="form-control"
+                                [attr.aria-invalid]="!!manualForm.errors?.midnightOvershoot" aria-describedby="manual-range-error manual-save-help"
                                 required>
                         </div>
                         <!-- End time row -->
                         <div class="row mt-2">
                             <label for="manual-end">End Time</label>
-                            <input formControlName="timecardEnd" type="datetime-local" id="manual-end" class="form-control"
-                                [attr.aria-invalid]="!!manualForm.errors?.dateRange" aria-describedby="manual-range-error manual-save-help"
+                            <input formControlName="timecardEnd" type="time" id="manual-end" class="form-control"
+                                [attr.aria-invalid]="!!manualForm.errors?.midnightOvershoot" aria-describedby="manual-range-error manual-save-help"
                                 required>
                         </div>
                         <app-feedback errorId="manual-range-error"
-                            [error]="manualForm.errors?.dateRange ? 'Start Time must be before End Time.' : ''"></app-feedback>
+                            [info]="manualForm.errors?.timeRange ? 'This entry ends the next day on ' + nextDateManual + '.' : ''"
+                            [error]="manualForm.errors?.midnightOvershoot ? 'An overnight entry starting today would end in the future. Choose an earlier date.' : ''"></app-feedback>
+                        <app-feedback errorId="manual-date-error"
+                            [error]="manualForm.errors?.dateCheck ? 'The date cannot be later than today.' : ''"></app-feedback>
                         <!-- Description row -->
                         <div class="row mt-2">
                             <label for="manual-description">Work Description (required)</label>
                             <input id="manual-description" formControlName="description" type="text" placeholder="Work Description"
-                                class="form-control" required>
+                                class="form-control description-input" maxlength="250" required>
                         </div>
                         <p id="manual-save-help" class="mt-2">Enter a description and a valid time range to enable Submit.</p>
                         <div class="d-grid d-md-flex justify-content-md-center">
@@ -114,7 +130,7 @@
                                 description valid {{manualForm.controls.description.valid}}
                             </p>-->
                             <button type="submit" class="btn btn-purple mt-2"
-                                [disabled]="manualForm.invalid">Submit</button>
+                                [disabled]="!canSubmitManualEntry(manualForm)">Submit</button>
                         </div>
                     </form>
                 </div>
@@ -141,7 +157,7 @@
                             <th scope="col">Start Time</th>
                             <th scope="col">End Time</th>
                             <th scope="col">Total Time</th>
-                            <th scope="col">Description</th>
+                            <th scope="col" style="max-width: 450px;">Description</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -149,7 +165,7 @@
                             <td>{{activity.timeIn | date:'medium'}}</td>
                             <td>{{activity.timeOut | date:'medium'}}</td>
                             <td>{{activity.timeOut - activity.timeIn | totalTimePipe}}</td>
-                            <td>{{activity.description}}</td>
+                            <td style="max-width: 450px;  overflow-wrap: break-word;">{{activity.description}}</td>
                         </tr>
                     </tbody>
                 </table>
@@ -171,9 +187,9 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <tr *ngFor="let teamMate of totalTimeMap | keyvalue">
-                            <td>{{teamMate.key}}</td>
-                            <td>{{teamMate.value | totalTimePipe}}</td>
+                        <tr *ngFor="let teamMate of totalTimeMap | keyvalue: compareContributions">
+                            <td>{{teamMate.value.displayName}}</td>
+                            <td>{{teamMate.value.totalTime | totalTimePipe}}</td>
                         </tr>
                     </tbody>
                 </table>
@@ -251,9 +267,9 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <tr *ngFor="let teamMate of totalTimeMap | keyvalue">
-                            <td>{{teamMate.key}}</td>
-                            <td>{{teamMate.value | totalTimePipe}}</td>
+                        <tr *ngFor="let teamMate of totalTimeMap | keyvalue: compareContributions">
+                            <td>{{teamMate.value.displayName}}</td>
+                            <td>{{teamMate.value.totalTime | totalTimePipe}}</td>
                         </tr>
                     </tbody>
                 </table>
@@ -336,32 +352,43 @@
                                     </ng-container>
                                 </select>
                             </div>
+                            <!-- Date row -->
+                            <div class="row mt-2">
+                                <label for="instructor-date">Date</label>
+                                <input formControlName="datecard" type="date" id="instructor-date" class="form-control"
+                                    [attr.aria-invalid]="!!(instructorManualForm.errors?.dateCheck || instructorManualForm.errors?.midnightOvershoot)"
+                                    aria-describedby="instructor-date-error instructor-range-error instructor-save-help"
+                                    max="{{defaultDate}}" required>
+                            </div>
                             <!-- Start time row -->
                             <div class="row mt-2">
                                 <label for="instructor-start">Start Time</label>
-                                <input formControlName="timecardStart" type="datetime-local" id="instructor-start"
-                                    [attr.aria-invalid]="!!instructorManualForm.errors?.dateRange" aria-describedby="instructor-range-error instructor-save-help"
+                                <input formControlName="timecardStart" type="time" id="instructor-start"
+                                    [attr.aria-invalid]="!!instructorManualForm.errors?.midnightOvershoot" aria-describedby="instructor-range-error instructor-save-help"
                                     class="form-control" required>
                             </div>
                             <!-- End time row -->
                             <div class="row mt-2">
                                 <label for="instructor-end">End Time</label>
-                                <input formControlName="timecardEnd" type="datetime-local" id="instructor-end" class="form-control"
-                                    [attr.aria-invalid]="!!instructorManualForm.errors?.dateRange" aria-describedby="instructor-range-error instructor-save-help"
+                                <input formControlName="timecardEnd" type="time" id="instructor-end" class="form-control"
+                                    [attr.aria-invalid]="!!instructorManualForm.errors?.midnightOvershoot" aria-describedby="instructor-range-error instructor-save-help"
                                     required>
                             </div>
                             <app-feedback errorId="instructor-range-error"
-                                [error]="instructorManualForm.errors?.dateRange ? 'Start Time must be before End Time.' : ''"></app-feedback>
+                                [info]="instructorManualForm.errors?.timeRange ? 'This entry ends the next day on ' + nextDateInstructor + '.' : ''"
+                                [error]="instructorManualForm.errors?.midnightOvershoot ? 'An overnight entry starting today would end in the future. Choose an earlier date.' : ''"></app-feedback>
+                            <app-feedback errorId="instructor-date-error"
+                                [error]="instructorManualForm.errors?.dateCheck ? 'The date cannot be later than today.' : ''"></app-feedback>
                             <!-- Description row -->
                             <div class="row mt-2">
                                 <label for="instructor-description">Work Description (required)</label>
                                 <input id="instructor-description" formControlName="description" type="text" placeholder="Work Description"
-                                    class="form-control" required>
+                                    class="form-control description-input" maxlength="250" required>
                             </div>
                             <p id="instructor-save-help" class="mt-2">Select a student, enter a description and a valid time range to enable Submit.</p>
                             <div class="d-grid d-md-flex justify-content-md-center">
                                 <button type="submit" class="btn btn-purple mt-2"
-                                    [disabled]="instructorManualForm.invalid">Submit</button>
+                                    [disabled]="!canSubmitManualEntry(instructorManualForm)">Submit</button>
                             </div>
                         </form>
                     </div>
@@ -384,9 +411,9 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <tr *ngFor="let teamMate of totalTimeMap | keyvalue">
-                            <td>{{teamMate.key}}</td>
-                            <td>{{teamMate.value | totalTimePipe}}</td>
+                        <tr *ngFor="let teamMate of totalTimeMap | keyvalue: compareContributions">
+                            <td>{{teamMate.value.displayName}}</td>
+                            <td>{{teamMate.value.totalTime | totalTimePipe}}</td>
                         </tr>
                     </tbody>
                 </table>
@@ -415,7 +442,7 @@
                             <th scope="col">Time In</th>
                             <th scope="col">Time Out</th>
                             <th scope="col">Total Time</th>
-                            <th scope="col">Description</th>
+                            <th scope="col" style="max-width: 900px;">Description</th>
                             <th></th>
                         </tr>
                     </thead>
@@ -427,7 +454,7 @@
                                 <td>{{user.timeIn | date:'medium'}}</td>
                                 <td>{{user.timeOut | date:'medium'}}</td>
                                 <td>{{user.timeOut - user.timeIn | totalTimePipe}}</td>
-                                <td>{{user.description}}</td>
+                                <td style="overflow-wrap: break-word; max-width: 900px;">{{user.description}}</td>
 
                                 <td>
                                     <div class="btn-group float-right">

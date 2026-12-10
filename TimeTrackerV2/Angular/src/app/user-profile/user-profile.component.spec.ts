@@ -1,8 +1,9 @@
-import {ComponentFixture, TestBed, inject} from '@angular/core/testing';
+import {ComponentFixture, TestBed} from '@angular/core/testing';
 import { UserProfileComponent } from './user-profile.component';
 import { FeedbackComponent } from '../accessibility/feedback.component';
 import { ActivatedRoute } from '@angular/router';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { Router, NavigationExtras} from '@angular/router';
 import {CommonModule } from'@angular/common';
 import { of } from 'rxjs';
@@ -30,9 +31,11 @@ describe('UserProfileComponent', ()=>{
     });
 
     await TestBed.configureTestingModule({
-      imports: [CommonModule, FeedbackComponent, HttpClientTestingModule],
+      imports: [CommonModule, FeedbackComponent],
       declarations: [UserProfileComponent],
       providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
         {
           provide: ActivatedRoute,
           useValue: {
@@ -65,20 +68,17 @@ describe('UserProfileComponent', ()=>{
     //Set the viewingUserID 
 
 
+    httpMock = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(UserProfileComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
-    httpMock = TestBed.inject(HttpTestingController);
-    httpMock.expectOne(`${environment.apiURL}/api/UserProfile/30`).flush(mockUser);
+    httpMock.expectOne(`${environment.apiURL}/api/UserProfile/30`).flush([mockUser]);
+    fixture.detectChanges();
 
 
     
   });
 
-
-  beforeEach(inject([HttpTestingController], (http:HttpTestingController)=> {
-    httpMock = http;
-  }));
 
   afterEach(()=>{
     httpMock.verify(); //Cleans up any outstanding requests
