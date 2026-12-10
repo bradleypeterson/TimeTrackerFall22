@@ -284,56 +284,58 @@ export class ProjectComponent implements OnInit {
 
     //This restores the elapsed time instead of starting from zero
     restoreTimer(): void {
-        const savedTimer = localStorage.getItem(this.getTimerStorageKey());
+       const savedTimer = localStorage.getItem(this.getTimerStorageKey());
 
-        if (savedTimer) {
-            const timer = JSON.parse(savedTimer);
-
-            //Restore a stopped timer
-            if (timer.status == 'stopped') {
-                this.TimerRunning = false;
-                this.timerStopped = true;
-                this.timerStoppedAt = Number(timer.timeOut);
-
-                const elapsedSeconds = Math.floor((Number(timer.timeOut) - Number(timer.timeIn)) / 1000);
-
-                const hours = Math.floor(elapsedSeconds / 3600);
-                const minutes = Math.floor((elapsedSeconds % 3600) / 60);
-                const seconds = elapsedSeconds % 60;
-
-                this.totalTime = [
-                     hours.toString().padStart(2,'0'),
-                     minutes.toString().padStart(2,'0'),
-                     seconds.toString().padStart(2,'0'),
-                ].join(':');
-
-                this.description.setValue(timer.description || '');
-
-                return;
-            }
-
-            //restores a running timer
-            if (timer.status === 'running') {
-              localStorage.setItem('timeIn', timer.timeIn.toString());
-
-              this.timerStopped = false;
-              this.timerStoppedAt = null;
-
-              this.startTimer();
-
-              return;
-            }
-        }
-
-        const timeIn = localStorage.getItem('timeIn');
-
-        if (!timeIn) {
-            return;
-        }
-
+    //If no saved timer exists for current project
+      if (!savedTimer) {
+        this.TimerRunning = false;
         this.timerStopped = false;
+        this.timerStoppedAt = null;
+        return;
+      }
+
+      const timer = JSON.parse(savedTimer);
+
+      //Restore a stopped timer
+      if (timer.status === 'stopped') {
+        this.TimerRunning = false;
+        this.timerStopped = true;
+        this.timerStoppedAt = Number(timer.timeOut);
+
+        const elapsedSeconds = Math.floor(
+          (Number(timer.timeOut) - Number(timer.timeIn)) / 1000
+        );
+
+        const hours = Math.floor(elapsedSeconds / 3600);
+        const minutes = Math.floor((elapsedSeconds % 3600) / 60);
+        const seconds = elapsedSeconds % 60;
+
+        this.totalTime = [
+          hours.toString().padStart(2, '0'),
+          minutes.toString().padStart(2, '0'),
+          seconds.toString().padStart(2, '0')
+        ].join(':');
+
+        this.description.setValue(timer.description || '');
+
+        return;
+      }
+
+      //Restore a running timer
+      if (timer.status === 'running') {
+        this.timerStopped = false;
+        this.timerStoppedAt = null;
+
         this.startTimer();
-    }
+        return;
+      }
+
+      //Handle an unexpected timer status
+      this.TimerRunning = false;
+      this.timerStopped = false;
+      this.timerStoppedAt = null;
+  }
+
 
     getProjectInfo(): void {
         this.http
@@ -356,8 +358,6 @@ export class ProjectComponent implements OnInit {
     clockIn(): void {
         if (!this.TimerRunning) {
             const timeIn = Date.now();
-
-            localStorage.setItem("timeIn", Date.now().toString());
 
             //Saves a new running snapshot, replaces previous stopped snapshot
             localStorage.setItem(this.getTimerStorageKey(), JSON.stringify({
@@ -491,64 +491,78 @@ export class ProjectComponent implements OnInit {
           });
     }
 
-    changeSubmitType(): void {
-        this.manualTimeCardEntry = !this.manualTimeCardEntry;
-        localStorage.setItem('manualTimeCardEntry', JSON.stringify(this.manualTimeCardEntry));  // Save the new state for the local storage variable so when the user returns back to a project page, it loads the last used form used to submit a time card.
+  changeSubmitType(): void {
+      this.manualTimeCardEntry = !this.manualTimeCardEntry;
+      localStorage.setItem('manualTimeCardEntry', JSON.stringify(this.manualTimeCardEntry));  // Save the new state for the local storage variable so when the user returns back to a project page, it loads the last used form used to submit a time card.
+  }
+
+  autoSubmit(): void {
+    // Get the saved timer for the specfic project
+    const savedTimer = localStorage.getItem(this.getTimerStorageKey());
+
+    if (!this.autoForm.valid) {
+      return;
     }
 
-    autoSubmit(): void {
-        // An extra check condition to prevent submission of the data unless for form is valid
-        if (!this.autoForm.valid) {
-            return;
-        }
+    if (!savedTimer) {
+      this.errMsg = "No saved timer found for this project";
+      return;
+    }
 
-        let req = {
-            isManualEntry: false,
-            // the timeIn and timeOut is the number of milliseconds since midnight, January 1, 1970 UTC.
-            timeIn: localStorage.getItem("timeIn"),
-            timeOut: this.timerStoppedAt,
-            isEdited: false,
+    const timer = JSON.parse(savedTimer);
 
-            userID: this.currentUser.userID,
-            projectID: this.projectID,
-            description: this.autoForm.controls.description.value // pull the description field from the form
-        };
+    // Only submits a timer that has been stopped
+    if (timer.status !== 'stopped' || !timer.timeIn || !timer.timeOut) {
+      this.errMsg = 'Please stop the timer before submitting';
+      return;
+    }
 
-        console.log(JSON.stringify(req));  // For debugging
+    let req = {
+      isManualEntry: false,
+      // the timeIn and timeOut is the number of milliseconds since midnight, January 1, 1970 UTC.
+      timeIn: Number(timer.timeIn),
+      timeOut: Number(timer.timeOut),
+      isEdited: false,
 
-        this.http
-          .post<any>(`${environment.apiURL}/api/clock/`, req, {
-            headers: new HttpHeaders({
-              'Access-Control-Allow-Headers': 'Content-Type',
-            }),
-          })
-          .subscribe({
-            next: (data) => {
-              this.errMsg = '';
-              this.successMsg = 'Time entry saved.';
+      userID: this.currentUser.userID,
+      projectID: this.projectID,
+      description: this.autoForm.controls.description.value // pull the description field from the form
+    };
 
-              //Clears the saved timer snapshot after saving
-              localStorage.removeItem(this.getTimerStorageKey());
-              localStorage.removeItem('timeIn');
+    console.log(JSON.stringify(req));  // For debugging
+
+    this.http
+      .post<any>(`${environment.apiURL}/api/clock/`, req, {
+        headers: new HttpHeaders({
+          'Access-Control-Allow-Headers': 'Content-Type',
+        }),
+      })
+      .subscribe({
+        next: (data) => {
+          this.errMsg = '';
+          this.successMsg = 'Time entry saved.';
+
+          //Clears the saved timer snapshot after saving
+          localStorage.removeItem(this.getTimerStorageKey());
 
 
-              console.log(`contents of \"req.isEdited\":` + req.isEdited);
+          console.log(`contents of \"req.isEdited\":` + req.isEdited);
 
-              // Clear the input inside the form
-              this.autoForm.controls.description.setValue(''); // you can also us the code "this.description.setValue("");" because the code currently being used references this variable.
-              this.timerStopped = false;
-              this.timerStoppedAt = null;
+          // Clear the input inside the form
+          this.autoForm.controls.description.setValue(''); // you can also us the code "this.description.setValue("");" because the code currently being used references this variable.
+          this.timerStopped = false;
+          this.timerStoppedAt = null;
 
-              this.getActivities();
-              this.loadProjectUserTimes();
-              this.populateGraph();
+          this.getActivities();
+          this.loadProjectUserTimes();
+          this.populateGraph();
 
-              /// populate a label to inform the user that they successfully clocked out, maybe with the time.
-            },
-            error: (error) => {
-              this.errMsg = error['error']['message'];
-            },
-          });
+          /// populate a label to inform the user that they successfully clocked out, maybe with the time.
+        },
+        error: (error) => {
+          this.errMsg = error['error']['message'];
+        },
+      });
     }
 
     manualSubmit(): void {
@@ -638,7 +652,19 @@ export class ProjectComponent implements OnInit {
 
     //Calculates the elapsed time from the start
     updateTimerDisplay(): void {
-      const timeIn = Number(localStorage.getItem('timeIn'));
+      const savedTimer = localStorage.getItem(this.getTimerStorageKey());
+
+      if (!savedTimer) {
+        return;
+      }
+
+      const timer = JSON.parse(savedTimer);
+
+      if (timer.status !== 'running') {
+        return;
+      }
+
+      const timeIn = Number(timer.timeIn);
 
       if (!timeIn) {
         return;
@@ -664,36 +690,48 @@ export class ProjectComponent implements OnInit {
         }
     }
 
-    stopTimer(): void {
-        clearInterval(this.start);
+  stopTimer(): void {
+    clearInterval(this.start);
 
-        this.TimerRunning = false;
-        this.timerStopped = true;
-        this.timerStoppedAt = Date.now();
+    const savedTimer = localStorage.getItem(this.getTimerStorageKey());
 
-        const timeIn = localStorage.getItem('timeIn');
+    if (!savedTimer){
+      return;
+    }
 
-        //Saves the clock-out snapshot
-        localStorage.setItem(this.getTimerStorageKey(), JSON.stringify({
-            status: 'stopped',
-            timeIn: timeIn,
-            timeOut: this.timerStoppedAt,
-            description: this.description.value || ''
-        }));
+    const timer = JSON.parse(savedTimer);
+    const timeIn = Number(timer.timeIn);
 
-        //Calcs the final duration, using the clock-out timestamp
-        const elapsedSeconds = Math.floor((this.timerStoppedAt - Number(timeIn)) / 1000);
+    if (timer.status !== 'running' || !timeIn) {
+      return;
+    }
 
-        const hours = Math.floor(elapsedSeconds / 3600);
-        const minutes = Math.floor((elapsedSeconds % 3600) / 60);
-        const seconds = elapsedSeconds % 60;
-
-        this.hours = hours.toString().padStart(2, '0'),
-        this.minutes = minutes.toString().padStart(2, '0'),
-        this.seconds = seconds.toString().padStart(2, '0'),
+    this.TimerRunning = false;
+    this.timerStopped = true;
+    this.timerStoppedAt = Date.now();
 
 
-        this.totalTime = `${this.hours}:${this.minutes}:${this.seconds}`;
+    //Saves the clock-out snapshot
+    localStorage.setItem(this.getTimerStorageKey(), JSON.stringify({
+        status: 'stopped',
+        timeIn: timeIn,
+        timeOut: this.timerStoppedAt,
+        description: this.description.value || ''
+    }));
+
+    //Calcs the final duration, using the clock-out timestamp
+    const elapsedSeconds = Math.floor((this.timerStoppedAt - Number(timeIn)) / 1000);
+
+    const hours = Math.floor(elapsedSeconds / 3600);
+    const minutes = Math.floor((elapsedSeconds % 3600) / 60);
+    const seconds = elapsedSeconds % 60;
+
+    this.hours = hours.toString().padStart(2, '0'),
+    this.minutes = minutes.toString().padStart(2, '0'),
+    this.seconds = seconds.toString().padStart(2, '0'),
+
+
+    this.totalTime = `${this.hours}:${this.minutes}:${this.seconds}`;
     }
 
     AddStudents() {
