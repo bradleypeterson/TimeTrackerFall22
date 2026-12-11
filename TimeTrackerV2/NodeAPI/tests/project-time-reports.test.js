@@ -19,7 +19,7 @@ function getProjectReport(database, projectID) {
         exports: controllers,
         console: { log() {} },
         require(name) {
-            if (name === '../../Database/DBConnection') return () => database;
+            if (name === '../../database/DBConnection') return () => database;
             if (name === './AuditLog') return () => {};
             if (name === 'body-parser') return {};
             throw new Error('Unexpected module: ' + name);

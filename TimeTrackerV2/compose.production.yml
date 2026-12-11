@@ -1,0 +1,40 @@
+# Use synthetic data over loopback or SSH only. The API lacks server-side authorization for real users.
+name: timetracker-test
+services:
+  node:
+    image: timetracker-node:synthetic-test
+    platform: linux/amd64
+    build: ./NodeAPI
+    user: "${APP_UID:-1002}:${APP_GID:-1002}"
+    init: true
+    environment:
+      NODE_ENV: production
+      DATA_DIR: /data
+    volumes:
+      - type: bind
+        source: ${DATA_PATH:-/srv/timetracker/data/test}
+        target: /data
+        bind:
+          create_host_path: false
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+  nginx:
+    image: timetracker-nginx:synthetic-test
+    platform: linux/amd64
+    build:
+      context: .
+      dockerfile: Dockerfile.nginx
+    ports:
+      - "127.0.0.1:${HTTP_PORT:-8080}:80"
+    depends_on:
+      - node
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

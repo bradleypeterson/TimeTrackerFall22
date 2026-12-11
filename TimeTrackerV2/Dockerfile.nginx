@@ -4,15 +4,15 @@ FROM node:22-alpine AS angular-build
 # Uses this folder while Angular is being built.
 WORKDIR /usr/src/app
 
-# Lets Docker copy Angular's package.json whether or not its package-lock.json exists.
-COPY Angular/package*.json ./
+# The committed lockfile makes dependency installation repeatable.
+COPY Angular/package.json Angular/package-lock.json ./
 # Installs the packages Angular needs to build.
-RUN npm install
+RUN npm ci
 
 # Copies the Angular project into Docker.
 COPY Angular/ ./
 # Builds the Angular files that nginx will show in the browser.
-RUN npm run build
+RUN npm run build -- --configuration production
 
 # Starts a separate nginx image after Angular is built.
 FROM nginx:alpine
