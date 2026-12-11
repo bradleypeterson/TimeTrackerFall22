@@ -37,7 +37,7 @@ async function withAssignments(check) {
             exports: controllers,
             console: { log() {}, error() {} },
             require(name) {
-                if (name === '../../Database/DBConnection') return () => db;
+                if (name === '../../database/DBConnection' || name === '../../Database/DBConnection') return () => db;
                 if (name === './AuditLog') return () => {};
                 throw new Error('Unexpected module: ' + name);
             },
