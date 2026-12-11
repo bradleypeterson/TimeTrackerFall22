@@ -73,18 +73,6 @@ export class CourseReportsComponent implements OnInit {
     // Method to toggle expanded state of student card
     toggleCard(cardID: number) {
         this.expandedCards[cardID] = !this.expandedCards[cardID];
-        var cardArrow = document.getElementById(cardID.toString());
-        // console.log(cardArrow);
-        //make sure that the element fetched is not null before changing it's class name
-        if (cardArrow === null) {
-            alert('oops, there is no element with the ID of ' + cardID);
-        }
-        else {
-            // since you've done the nullable check
-            // TS won't complain from this point on
-            // if they are expanding the card, change the image's class to be collapsedArrow, otherwise change it to expandedArrow
-            this.expandedCards[cardID] ? cardArrow.className = "collapseArrow" : cardArrow.className = "expandArrow";
-        }
     }
 
     // Grab a list of students registered for the course and the totalTimes for their projects

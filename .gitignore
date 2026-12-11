@@ -1,5 +1,4 @@
 node_modules/
-package-lock.json
 scratch/
 
 # See http://help.github.com/ignore-files/ for more about ignoring files.
@@ -59,3 +58,10 @@ Thumbs.db
 
 # Angular build output
 /TimeTrackerV2/Angular/dist/
+
+# Deployment data and private settings never belong in the checkout.
+.env
+.env.*
+*.key
+/TimeTrackerV2/data/
+/TimeTrackerV2/backups/

@@ -3,17 +3,11 @@
     <div class="col"></div>
     <!-- Extra col div for some auto bootstrap centering -->
     <div class="card mt-5 col-10 col-sm-6 col-md-5 col-xl-3">
-      <div class="card-header">Login</div>
+      <h1 class="card-header h4">Login</h1>
       <div class="card-body">
         <form [formGroup]="checkoutForm" (ngSubmit)="onSubmit()">
-          <div>
-            <div *ngIf="errMsg" class="alert alert-danger mb-3" role="alert">
-              {{ errMsg }}
-            </div>
-            <div *ngIf="successMsg" class="alert alert-success mb-3" role="alert">
-              {{ successMsg }}
-            </div>
-          </div>
+          <app-feedback [error]="errMsg" [success]="successMsg" errorId="login-errors"></app-feedback>
+          <label for="username">Username</label>
           <div class="input-group">
             <div class="input-group-prepend">
               <span
@@ -29,11 +23,14 @@
               class="form-control bg-light"
               style="border: none; border-bottom-right-radius: 0"
               name="username"
+              autocomplete="username"
+              aria-describedby="login-errors"
               placeholder="Username"
               ng-model=""
               required
             />
           </div>
+          <label for="password" class="mt-2">Password</label>
           <div class="input-group" style="margin-top: 1px">
             <div class="input-group-prepend">
               <span
@@ -51,6 +48,7 @@
               name="password"
               placeholder="Password"
               autocomplete="current-password"
+              aria-describedby="login-errors"
               required
             />
 

@@ -1,1 +1,12 @@
 node_modules
+certificates
+*.key
+*.crt
+**/*.db
+**/*.db-*
+**/*.sqlite
+.env
+.env.*
+scratch
+data
+backups

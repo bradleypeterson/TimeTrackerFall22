@@ -1,4 +1,4 @@
-const ConnectToDB = require("../../Database/DBConnection");
+const ConnectToDB = require("../../database/DBConnection");
 const insertAudit = require('./AuditLog')
 
 let db = ConnectToDB();
@@ -323,31 +323,69 @@ exports.DeleteQuestion = async (req, res, next) => {
 };
 
 exports.AssignEvalToProjects = async (req, res, next) => {
-    console.log("AssignEvalToProject Called")
+    const evaluatorID = Number(req.body.evaluatorID);
+    const evaluateeID = Number(req.body.evaluateeID);
+    const templateID = Number(req.body.templateID);
+    const projectID = Number(req.body.projectID);
+    if (![evaluatorID, evaluateeID, templateID, projectID].every((id) => Number.isSafeInteger(id) && id > 0)) {
+        return res.status(400).json({ message: 'Valid instructor, student, form, and project IDs are required.' });
+    }
 
-    const data = [
-        req.body["evaluatorID"],
-        req.body["evaluateeID"],
-        req.body["templateID"],
-        req.body["projectID"],
-        req.body["evalCompleted"],
-    ];
+    const parameters = {
+        $evaluatorID: evaluatorID,
+        $evaluateeID: evaluateeID,
+        $templateID: templateID,
+        $projectID: projectID,
+    };
 
+    // Check eligibility in the insert itself so a stale page cannot assign an archived form or inactive work.
     db.run(`INSERT INTO Assigned_Eval(evaluatorID, evaluateeID, templateID, projectID, evalCompleted)
-        SELECT ?, ?, ?, ?, ?
-        WHERE NOT EXISTS (
+        SELECT DISTINCT t.evaluatorID, pu.userID, t.templateID, p.projectID, 0
+        FROM Template t
+        INNER JOIN Projects p ON p.projectID = $projectID
+        INNER JOIN Courses c ON c.courseID = p.courseID
+        INNER JOIN Project_Users pu ON pu.projectID = p.projectID AND pu.userID = $evaluateeID
+        WHERE t.templateID = $templateID AND t.evaluatorID = $evaluatorID
+            AND t.isArchived = 0 AND p.isActive AND c.isActive
+        AND NOT EXISTS (
             SELECT 1
-            FROM Assigned_Eval
-            WHERE evaluatorID = ? AND evaluateeID = ? AND templateID = ? AND projectID = ?
-        )`, [...data, data[0], data[1], data[2], data[3]], function (err) {
+            FROM Assigned_Eval a
+            WHERE a.evaluatorID = t.evaluatorID AND a.evaluateeID = pu.userID
+                AND a.templateID = t.templateID AND a.projectID = p.projectID
+        )`, parameters, function (err) {
         if (err) {
-            console.log(err);
+            console.error(err);
             return res.status(500).json({ message: 'Something went wrong. Please try again later.' });
         }
-        if (this.changes === 0) {
-            return res.status(409).json({ message: 'This evaluation is already assigned to this student for this project.' });
+        if (this.changes > 0) {
+            return res.status(201).json({ message: 'Evaluation assigned.' });
         }
-        return res.status(201).json({ message: 'Evaluation assigned.' });
+
+        db.get(`SELECT t.isArchived, p.isActive AS projectActive, c.isActive AS courseActive, pu.userID
+            FROM Template t
+            LEFT JOIN Projects p ON p.projectID = $projectID
+            LEFT JOIN Courses c ON c.courseID = p.courseID
+            LEFT JOIN Project_Users pu ON pu.projectID = p.projectID AND pu.userID = $evaluateeID
+            WHERE t.templateID = $templateID AND t.evaluatorID = $evaluatorID`,
+        parameters, (lookupError, row) => {
+            if (lookupError) {
+                console.error(lookupError);
+                return res.status(500).json({ message: 'Unable to verify this assignment. Please try again later.' });
+            }
+            if (!row) {
+                return res.status(404).json({ message: 'Evaluation form not found for this instructor.' });
+            }
+            if (row.isArchived) {
+                return res.status(400).json({ message: 'This form is archived and cannot be assigned. Choose an active form.' });
+            }
+            if (!row.projectActive || !row.courseActive) {
+                return res.status(400).json({ message: 'The project and its course must both be active to assign evaluations.' });
+            }
+            if (!row.userID) {
+                return res.status(400).json({ message: 'This student is no longer on the selected project. Reload the page before assigning.' });
+            }
+            return res.status(409).json({ message: 'This evaluation is already assigned to this student for this project.' });
+        });
     });
 };
 
@@ -448,9 +486,14 @@ exports.GetAllEvals = async (req, res, next) => {
 
     let evaluateeID = req.params["evaluateeID"];
 
-    let sql = `SELECT assignedEvalID as evalID, projectID
-               FROM Assigned_Eval
-               WHERE evaluateeID = ? AND evalCompleted = 0`;
+    let sql = `SELECT a.assignedEvalID as evalID, a.projectID
+               FROM Assigned_Eval as a
+               INNER JOIN Projects as p ON p.projectID = a.projectID
+               INNER JOIN Courses as c ON c.courseID = p.courseID
+               WHERE a.evaluateeID = ?
+                 AND a.evalCompleted = 0
+                 AND p.isActive
+                 AND c.isActive`;
 
     db.all(sql, [evaluateeID], (err, rows) => {
         if (err) {
@@ -478,7 +521,12 @@ exports.GetAssignedEvals = async (req, res, next) => {
     INNER JOIN Assigned_Eval as a ON a.templateID = q.templateID
     INNER JOIN Question_Type as qt ON qt.questionTypeID = q.questionType
     INNER JOIN Projects as p ON a.projectID = p.projectID
-    WHERE evaluateeID = ? AND a.projectID = ? AND evalCompleted = 0`;
+    INNER JOIN Courses as c ON c.courseID = p.courseID
+    WHERE evaluateeID = ?
+      AND a.projectID = ?
+      AND evalCompleted = 0
+      AND p.isActive
+      AND c.isActive`;
 
     db.all(sql, [evaluateeID, projectID], (err, rows) => {
         if (err) {

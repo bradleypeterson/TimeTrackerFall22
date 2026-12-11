@@ -1,10 +1,7 @@
-var localStorage = require('node-localstorage').LocalStorage;
-const crypto = require('crypto');
-const ConnectToDB = require('../../Database/DBConnection');
+const ConnectToDB = require('../../database/DBConnection');
 const insertAudit = require('./AuditLog')
 let db = ConnectToDB();
-localStorage = new localStorage('./scratch');
-const DummyData = require('../../Database/DummyData');
+const DummyData = require('../../database/DummyData');
 
 exports.Register = async (req, res, next) => {
     console.log("AccountControllers.js file/Register route called");
@@ -170,7 +167,6 @@ exports.Login = async (req, res, next) => {
 
     let username = req.body["username"];
     let password = req.body["password"];
-    console.log(`username: ${username} password: ${password}`);
 
     let sql = `SELECT *
 		FROM Users
@@ -186,7 +182,8 @@ exports.Login = async (req, res, next) => {
             // added isApproved
             if (rows['password'] === password && rows['isApproved'] === 1 && rows['isActive'] === 1) {  // we use 1 as true because the DB uses 1 as true and 0 as false
                 console.log("User authenticated");
-                return res.status(200).json({ user: rows });
+                const { password: storedPassword, salt: storedSalt, ...user } = rows;
+                return res.status(200).json({ user });
             }
             // If the passwords do not match
             else if (rows['password'] !== password) {
@@ -248,28 +245,13 @@ exports.DeleteAccount = async (req, res, next) => {
     });
 }
 
-exports.DefaultAdminAccountCreated = async (req, res, next) => {
-    console.log("AccountControllers.js file/DefaultAdminAccountCreated route called");
-
-    // The below variable is set in the seed.js file and if it is true, then the default admin account has been generated.
-    let CreatedOrEnabled = JSON.parse(localStorage.getItem('defaultAdminCreatedOrEnabledAndNotViewed')) === true;
-
-    console.log(`defaultAdminCreatedOrEnabledAndNotViewed: ${CreatedOrEnabled}`)
-
-    if (CreatedOrEnabled) {
-        res.send(true);
-        localStorage.setItem('defaultAdminCreatedOrEnabledAndNotViewed', false);  //this will make it so that only the first person that uses this API call will see the message.
-    }
-    else {
-        res.send(false);
-    }
-}
+// Kept for the existing login UI; bootstrap is now an explicit CLI action.
+exports.DefaultAdminAccountCreated = (req, res) => res.json(false);
 
 exports.ChangePassword = (req, res) => {
     console.log("AccountControllers.js file/ChangePassword route called");
 
     let userID = req.params["userID"];
-    console.log(JSON.stringify(req.body));
     let password = req.body.password;
     let salt = req.body.salt;
 

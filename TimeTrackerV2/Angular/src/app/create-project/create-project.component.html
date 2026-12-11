@@ -4,21 +4,26 @@
     <hr>
 
     <form [formGroup]="createProjectForm" (ngSubmit)="onSubmit()">
-        <p class="errorText">{{ errMsg }}</p>
+        <app-feedback [error]="errMsg" errorId="project-errors"></app-feedback>
+        <p id="project-help">Complete both required fields to enable Create project.</p>
 
         <div class="form-group">
+            <label for="projectName">Project Name (required)</label>
             <input id="projectName" formControlName="projectName" type="text" class="form-control" name="projectName"
+                aria-describedby="project-errors project-help" [attr.aria-invalid]="createProjectForm.controls.projectName.touched && createProjectForm.controls.projectName.invalid"
                 placeholder="Project Name" ng-model="project.projectName" required>
         </div>
         <div class="form-group">
+            <label for="description">Project Description (required)</label>
             <input id="description" formControlName="description" type="text" class="form-control" name="description"
+                aria-describedby="project-errors project-help" [attr.aria-invalid]="createProjectForm.controls.description.touched && createProjectForm.controls.description.invalid"
                 placeholder="Project Description" ng-model="project.description" required>
         </div>
 
         <div class="btn-group">
             <!-- The reason why we are checking every individual field instead of the form to see if it is valid is because the form is only validated when you submit it -->
             <button type="submit" class="btn btn-success" [disabled]="!(createProjectForm.controls.projectName.valid && createProjectForm.controls.description.valid)">Create project</button>
-            <button class="btn btn-danger" (click)="GoBackToCourse()">Cancel</button>
+            <button type="button" class="btn btn-danger" (click)="GoBackToCourse()">Cancel</button>
         </div>
     </form>
 </div>

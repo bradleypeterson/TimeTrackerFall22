@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpClient } from '@angular/common/http';
 import { Router, ActivatedRoute } from '@angular/router';
 import { AddStudentProjectComponent } from './add-student-project.component';
+import { FeedbackComponent } from '../accessibility/feedback.component';
 import { NgxPaginationModule } from 'ngx-pagination';
 import { of } from 'rxjs';
 import { environment } from 'src/environments/environment';
@@ -54,7 +55,7 @@ describe('AddStudentProjectComponent', () => {
     spyOn(localStorage, 'removeItem');
 
     await TestBed.configureTestingModule({
-      imports: [NgxPaginationModule],
+      imports: [NgxPaginationModule, FeedbackComponent],
       declarations: [AddStudentProjectComponent],
       providers: [
         { provide: HttpClient, useValue: httpClient },

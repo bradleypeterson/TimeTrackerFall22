@@ -1,5 +1,5 @@
-import { Component, OnInit } from '@angular/core';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { Component, ElementRef, OnInit } from '@angular/core';
+import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { FormGroup, FormBuilder, FormControl } from '@angular/forms';
 import { environment } from '../../environments/environment';
 import { Router } from '@angular/router';
@@ -9,7 +9,19 @@ interface Question{
   questionText: string;
   questionType: string;
   templateID: number;
-  evaluatorID: number
+  evaluatorID: number;
+  evalID: number;
+  projectName: string;
+}
+
+interface PendingEvaluation {
+  id: number;
+  templateID: number;
+  questions: Question[];
+}
+
+function containsMultipleForms(data: Question[] | Question[][]): data is Question[][] {
+  return Array.isArray(data[0]);
 }
 
 @Component({
@@ -29,8 +41,14 @@ export class EvalComponent implements OnInit {
   // courseName: string | undefined;
   projectName: string | undefined;
   numQuestions: number = 0;
+  pendingEvaluations: PendingEvaluation[] = [];
+  selectedEvaluationID = 0;
+  errorMessage = '';
+  submitted = false;
+  isSubmitting = false;
 
-  constructor(private http: HttpClient, private formBuilder: FormBuilder, private router: Router,) {
+  constructor(private http: HttpClient, private formBuilder: FormBuilder, private router: Router,
+    private element: ElementRef<HTMLElement>) {
     this.evalForm = this.formBuilder.group({});
 
     //console.log(`State received: ${JSON.stringify(this.router.getCurrentNavigation()?.extras.state)}`);
@@ -58,7 +76,7 @@ export class EvalComponent implements OnInit {
     }
   }
 
-  sortEval(data: any) {
+  sortEval(data: Question[]) {
     this.numQuestions = data.length;
     const formControls: { [key: string]: FormControl } = {};
 
@@ -70,11 +88,20 @@ export class EvalComponent implements OnInit {
       return question;
     });
     this.evalForm = new FormGroup(formControls);
+    this.errorMessage = '';
+    this.submitted = false;
+  }
+
+  selectEvaluation(id: number): void {
+    const evaluation = this.pendingEvaluations.find((item) => item.id === Number(id));
+    if (!evaluation || this.isSubmitting) return;
+    this.selectedEvaluationID = evaluation.id;
+    this.sortEval(evaluation.questions);
   }
 
   fetchEval(projectID: number) {
     this.http
-    .get(
+    .get<Question[] | Question[][]>(
       `${environment.apiURL}/api/getAssignedEvals/${this.evaluateeID}/${this.projectID}`,
       {
         headers: new HttpHeaders({
@@ -88,8 +115,15 @@ export class EvalComponent implements OnInit {
           // if there is not data go home
           this.router.navigate(['/dashboard']);
         } else {
-          // Sort data if there is an eval
-          this.sortEval(data);
+          const groups = containsMultipleForms(data) ? data : [data];
+          this.pendingEvaluations = groups.filter((questions) => questions.length > 0).map((questions) => ({
+            id: questions[0].evalID,
+            templateID: questions[0].templateID,
+            questions,
+          }));
+          if (this.pendingEvaluations.length > 0) {
+            this.selectEvaluation(this.pendingEvaluations[0].id);
+          }
         }
       },
       error: (err) => {
@@ -99,31 +133,25 @@ export class EvalComponent implements OnInit {
     });
   }
 
-  evalCompleted(){
+  async evalCompleted(): Promise<void> {
     let completed = {
       evalID: this.evalID
     }
 
-    this.http.post<any>(`${environment.apiURL}/api/evalCompleted`, completed, {
+    await this.http.post(`${environment.apiURL}/api/evalCompleted`, completed, {
       headers: new HttpHeaders({
         'Access-Control-Allow-Headers': 'Content-Type',
       }),
-    })
-    .subscribe({
-      next: (data) => {
-        console.log('Evaluation completed:', data);
-        this.router.navigate(['/dashboard'], {
+    }).toPromise();
+    await this.router.navigate(['/dashboard'], {
           state: { successMsg: 'Evaluation submitted.' },
         });
-      },
-      error: (err) => {
-        // Show a helpful message when the server provides no details
-        this.ShowMessage(err.error?.message || 'Unable to complete the evaluation.');
-      },
-    });
   }
 
   async SubmitResponses() {
+    if (this.isSubmitting || !this.eval.length) return;
+    this.submitted = true;
+    this.errorMessage = '';
     // Do not save the evaluation until every question has an answer
     const unansweredQuestions = this.eval
       .map((question, index) => ({
@@ -134,10 +162,15 @@ export class EvalComponent implements OnInit {
       .filter((entry) => entry.value === null || entry.value === '');
 
     if (unansweredQuestions.length > 0) {
-      alert(`Please answer question${unansweredQuestions.length === 1 ? '' : 's'} ${unansweredQuestions.map((entry) => entry.index + 1).join(', ')}.`);
+      this.errorMessage = `Please answer question${unansweredQuestions.length === 1 ? '' : 's'} ${unansweredQuestions.map((entry) => entry.index + 1).join(', ')}.`;
+      const question = unansweredQuestions[0].question;
+      this.element.nativeElement.querySelector<HTMLElement>(
+        question.questionType === '1-5 Rating' ? `#rating-${question.questionID}-1` : `#response-${question.questionID}`
+      )?.focus();
       return;
     }
 
+    this.isSubmitting = true;
     try {
       // Save every response before marking the evaluation as complete
       for (const question of this.eval) {
@@ -150,13 +183,16 @@ export class EvalComponent implements OnInit {
           response: question.questionType === 'Text Response' ? value : null,
         }).toPromise();
       }
-      this.evalCompleted();
-    } catch (err: any) {
-      this.ShowMessage(err.error?.message || 'Unable to save the evaluation responses.');
+      await this.evalCompleted();
+    } catch (err: unknown) {
+      this.ShowMessage(err instanceof HttpErrorResponse && err.error?.message
+        ? err.error.message : 'Unable to save or complete the evaluation. Please try again.');
+    } finally {
+      this.isSubmitting = false;
     }
   }
 
   ShowMessage(message: string) {
-    alert(message);
+    this.errorMessage = message;
   }
 }

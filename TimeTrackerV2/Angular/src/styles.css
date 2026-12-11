@@ -133,9 +133,43 @@ nav a {
 }
 
 .form-control:focus {
-  outline: 0;
-  box-shadow: none;
-  -webkit-box-shadow: none;
+  outline: 3px solid #492365;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px white;
+}
+
+:is(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid #492365;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px white;
+}
+
+.pretty input:focus-visible ~ .state {
+  outline: 3px solid #492365;
+  outline-offset: 3px;
+}
+
+html {
+  scroll-padding-top: 85px;
+}
+
+:focus {
+  scroll-margin-top: 85px;
+}
+
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 2000;
+  padding: 12px;
+  background: white;
+  color: #492365;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
 }
 
 .big-button {
@@ -465,9 +499,32 @@ a:hover {
 }
 
 /* Error text for forms/page errors */
-.errorText,
+.errorText {
+  color: #a51d2d;
+}
+
 .successText {
-  color: red;
+  color: #146c43;
+}
+
+.text-warning {
+  color: #805500 !important;
+}
+
+.text-danger {
+  color: #a51d2d !important;
+}
+
+.text-success {
+  color: #146c43 !important;
+}
+
+@media (forced-colors: active) {
+  :is(a, button, input, select, textarea, [tabindex]):focus-visible,
+  .pretty input:focus-visible ~ .state,
+  .form-control:focus {
+    outline: 3px solid Highlight;
+  }
 }
 
 /* * {

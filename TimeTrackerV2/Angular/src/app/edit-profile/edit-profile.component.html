@@ -3,7 +3,7 @@
     <hr>
 
     <form [formGroup]="editProfileForm" (ngSubmit)="onSubmit()">
-        <p class="errorText">{{ errMsg }}</p>
+        <app-feedback [error]="errMsg"></app-feedback>
 
         <div class="form-group">
             <label for="firstName">First Name:</label><br>
@@ -32,7 +32,7 @@
 
         <div class="btn-group">
             <button type="submit" class="btn btn-success">Done</button>
-            <button class="btn btn-danger" (click)="NavigateBackToProfile()">Cancel</button>
+            <button type="button" class="btn btn-danger" (click)="NavigateBackToProfile()">Cancel</button>
         </div>
     </form>
 </div>

@@ -1,6 +1,5 @@
 <div id="course">
-  <div *ngIf="successMsg" class="alert alert-success">{{ successMsg }}</div>
-  <div *ngIf="errMsg" class="alert alert-danger">{{ errMsg }}</div>
+  <app-feedback [success]="successMsg" [error]="errMsg"></app-feedback>
 
   <div class="d-flex flex-wrap align-items-center gap-2">
     <h2 class="course-head mb-0">{{course?.courseName}}</h2>
@@ -18,7 +17,7 @@
   <!-- ng-model="search" ??? -->
   <div class="d-flex flex-wrap align-items-start gap-2 mb-3">
     <form class="d-flex flex-column flex-sm-row gap-2" (ngSubmit)="searchProjects()">
-      <input class="form-control" [(ngModel)]="projectSearchQuery" name="projectSearchQuery" type="text" placeholder="Search Projects" aria-label="Search">
+      <input class="form-control" [(ngModel)]="projectSearchQuery" name="projectSearchQuery" type="text" placeholder="Search Projects" aria-label="Search Projects">
       <button class="btn btn-purple btn-elevated align-self-start flex-shrink-0" type="submit">Search</button>
     </form>
     <div [ngSwitch]="true">
@@ -26,9 +25,13 @@
         <button class="btn btn-success" (click)="NavigateToAddProject()" *ngIf="course.isActive">Create New Project</button>
         <button class="btn btn-purple" (click)="NavigateToAssignEvals()" *ngIf="course.isActive">Assign Evals</button>
         <button class="btn btn-purple" (click)="NavigateToViewEvals()">View Evaluations</button>
-        <i *ngIf="!course.isActive">Course is inactive. Reactivate course in edit page to create projects.</i>
       </div>
     </div>
+  </div>
+
+  <div *ngIf="course && !course.isActive" class="alert alert-danger inactive-course-alert" role="alert">
+    <strong>This course is inactive.</strong> Select <strong>Edit</strong> to reactivate it before creating projects or assigning evaluations.
+    <span class="d-block mt-1">Projects that are already active will return automatically. Only projects marked inactive separately must be reactivated individually.</span>
   </div>
 
   <div>
@@ -73,7 +76,7 @@
 
   <!-- ng-model="search" ??? -->
   <!-- <form class="form-inline mb-3">
-    <input class="form-control mr-3" type="search" placeholder="Search Students" aria-label="Search">
+    <input class="form-control mr-3" type="search" placeholder="Search Students" aria-label="Search Students">
     <button class="btn btn-purple" type="submit">Search</button>
   </form> -->
 
