@@ -33,7 +33,7 @@
         </div>
 
         <!-- Time Card Creation -->
-        <div class="col-12 col-md-6" *ngIf="project.isActive">
+        <div class="col-12 col-md-6" *ngIf="project?.isActive">
             <!-- Toggle button to change between auto and manual mode -->
             <!-- <div class="gap-2 d-md-flex justify-content-md-left">
                 <button (click)="changeSubmitType()" class="btn btn-secondary">{{manualTimeCardEntry ? "Switch to Auto Mode" :
@@ -333,7 +333,7 @@
             </div>
 
             <!-- Time Card Creation -->
-            <div class="col-12 col-md-6" *ngIf="project.isActive">
+            <div class="col-12 col-md-6" *ngIf="project?.isActive">
 
                 <!-- Instructor Manual time card -->
                 <div class="col">
