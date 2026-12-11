@@ -1,35 +1,41 @@
-<h3>Evaluation for {{ projectName }}</h3>
-<h4> {{ userName }} </h4>
+<h1 class="h2">Evaluation for {{ projectName }}</h1>
+<p>{{ userName }}</p>
+<app-feedback [error]="errorMessage" errorId="evaluation-errors"></app-feedback>
 
-<form [formGroup]="evalForm" id="evalForm">
-  <div *ngFor="let question of eval; index as i;">
-  <!--<label>{{ eval }}:</label>-->
-    <div class="question-container">
-
-        <label>{{ i+1 }}: {{ question.questionText }}</label>
-
-        <!-- Radio Buttons for Rating -->
-        <div *ngIf="question.questionType === '1-5 Rating'">
-          <div *ngFor="let rating of [1, 2, 3, 4, 5]; let j = index">
-            <input type="radio" [id]="'rating-' + question.questionID + '-' + (j+1)"
-              [name]="'response_' + question.questionID" [formControlName]="'response_' + question.questionID"
-              [value]="rating" />
-              
-            <label [for]="'rating-' + question.questionID + '-' + j">{{ rating }}</label>
-          </div>
-        </div>
-
-        <!-- Text Response -->
-        <div *ngIf="question.questionType === 'Text Response'">
-          <textarea class="form-control" [id]="'textarea-' + i "
-            [formControlName]="'response_' + question.questionID"></textarea>
-        </div>
-
-    </div>
-          
-  </div>
-</form>
-
-<div class="div-submit">
-  <button (click)="SubmitResponses()" class="eval-btn btn btn-purple">Submit</button>
+<div *ngIf="pendingEvaluations.length > 1" class="mb-3">
+  <label for="pending-evaluation">Choose an evaluation form</label>
+  <select id="pending-evaluation" class="form-select" [ngModel]="selectedEvaluationID"
+    (ngModelChange)="selectEvaluation($event)" [disabled]="isSubmitting" aria-describedby="evaluation-choice-help">
+    <option *ngFor="let evaluation of pendingEvaluations" [ngValue]="evaluation.id">
+      Form #{{ evaluation.templateID }}
+    </option>
+  </select>
+  <p id="evaluation-choice-help">Complete and submit one form at a time. Switching forms clears unsaved answers.</p>
 </div>
+
+<p>Answer every question before submitting. For ratings, choose a number from 1 to 5.</p>
+<form [formGroup]="evalForm" id="evalForm" (ngSubmit)="SubmitResponses()" [attr.aria-busy]="isSubmitting">
+  <fieldset *ngFor="let question of eval; index as i" class="question-container" [disabled]="isSubmitting">
+    <legend class="h5" [id]="'question-' + question.questionID">{{ i + 1 }}: {{ question.questionText }}</legend>
+    <div *ngIf="question.questionType === '1-5 Rating'">
+      <div *ngFor="let rating of [1, 2, 3, 4, 5]">
+        <input type="radio" [id]="'rating-' + question.questionID + '-' + rating"
+          [name]="'response_' + question.questionID" [formControlName]="'response_' + question.questionID"
+          aria-required="true"
+          [value]="rating" [attr.aria-invalid]="submitted && evalForm.get('response_' + question.questionID)?.value === ''"
+          [attr.aria-describedby]="submitted && evalForm.get('response_' + question.questionID)?.value === '' ? 'evaluation-errors' : null" />
+        <label [for]="'rating-' + question.questionID + '-' + rating" class="p-2">{{ rating }}</label>
+      </div>
+    </div>
+    <textarea *ngIf="question.questionType === 'Text Response'" class="form-control"
+      aria-required="true"
+      [id]="'response-' + question.questionID" [attr.aria-labelledby]="'question-' + question.questionID"
+      [attr.aria-invalid]="submitted && evalForm.get('response_' + question.questionID)?.value === ''"
+      [attr.aria-describedby]="submitted && evalForm.get('response_' + question.questionID)?.value === '' ? 'evaluation-errors' : null"
+      [formControlName]="'response_' + question.questionID"></textarea>
+  </fieldset>
+  <button type="submit" class="eval-btn btn btn-purple" [disabled]="isSubmitting || !eval.length">
+    {{ isSubmitting ? 'Submitting...' : 'Submit' }}
+  </button>
+  <p role="status" aria-atomic="true">{{ isSubmitting ? 'Saving evaluation responses. Please wait.' : '' }}</p>
+</form>

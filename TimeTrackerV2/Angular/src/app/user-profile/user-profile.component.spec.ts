@@ -1,5 +1,6 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import { UserProfileComponent } from './user-profile.component';
+import { FeedbackComponent } from '../accessibility/feedback.component';
 import { ActivatedRoute } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
@@ -30,7 +31,7 @@ describe('UserProfileComponent', ()=>{
     });
 
     await TestBed.configureTestingModule({
-      imports: [CommonModule],
+      imports: [CommonModule, FeedbackComponent],
       declarations: [UserProfileComponent],
       providers: [
         provideHttpClient(),
@@ -81,6 +82,7 @@ describe('UserProfileComponent', ()=>{
 
   afterEach(()=>{
     httpMock.verify(); //Cleans up any outstanding requests
+    fixture.destroy();
     localStorage.removeItem('currentUser');
   });
 

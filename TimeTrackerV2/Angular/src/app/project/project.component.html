@@ -1,6 +1,5 @@
 <button class="btn btn-purple btn-sm" (click)="GoBackToCourse()">Back to Course</button>
-<div *ngIf="successMsg" class="alert alert-success">{{ successMsg }}</div>
-<div *ngIf="errMsg" class="alert alert-danger">{{ errMsg }}</div>
+<app-feedback [success]="successMsg" [error]="errMsg"></app-feedback>
 <h2>{{project?.projectName}}</h2>
 
 <!-- Instructor Add Students, Edit, and Delete buttons -->
@@ -26,7 +25,8 @@
     <div class="row">
         <div class="col-12 col-md-6">
             <div *ngIf="pieChartLabels.length != 0" class="chart-container">
-                <canvas baseChart [type]="'pie'" [datasets]="pieChartDatasets" [labels]="pieChartLabels"
+                <p class="visually-hidden">Project time totals are listed in the Team Times table below.</p>
+                <canvas aria-hidden="true" baseChart [type]="'pie'" [datasets]="pieChartDatasets" [labels]="pieChartLabels"
                     [options]="pieChartOptions" [plugins]="pieChartPlugins" [legend]="pieChartLegend">
                 </canvas>
             </div>
@@ -52,11 +52,9 @@
                 </div>
                 <!--Time Row-->
                 <div class="row center">
-                    <h1>{{hours}}:{{minutes}}:{{seconds}}</h1>
+                    <p class="h1" role="timer" aria-label="Elapsed time" aria-live="off">{{hours}}:{{minutes}}:{{seconds}}</p>
                 </div>
-                <div class="row center" *ngIf="timerStopped">
-                    <p>Timer stopped at {{totalTime}}. Add a description and save the time entry.</p>
-                </div>
+                <p role="status" aria-atomic="true">{{ TimerRunning ? 'Timer running.' : timerStopped ? 'Timer stopped at ' + totalTime + '. Add a description and save the time entry.' : '' }}</p>
                 <!--Start/Stop Buttons-->
                 <div class="gap-2 d-md-flex justify-content-md-center">
                   <button (click)="toggleTimer()" type="button" class="btn"
@@ -68,9 +66,12 @@
                 <div class="gap-4 d-md-flex justify-content-md-center">
                     <form [formGroup]="autoForm" (ngSubmit)="autoSubmit()">
                         <div class="row mt-2">
-                            <input formControlName="description" type="text" placeholder="Work Description"
+                            <label for="auto-description">Work Description (required)</label>
+                            <input id="auto-description" formControlName="description" type="text" placeholder="Work Description"
+                                aria-describedby="auto-save-help"
                                 class="form-control description-input" maxlength="250" required>
                         </div>
+                        <p id="auto-save-help" class="mt-2">Stop the timer and enter a work description to enable Save Time Entry.</p>
                         <div class="d-grid d-md-flex justify-content-md-center">
                             <!-- For debugging purposes only -->
                             <!--<p>
@@ -89,33 +90,38 @@
                 <div class="gap-4 d-md-flex justify-content-md-center">
                     <form [formGroup]="manualForm" (ngSubmit)="manualSubmit()">
                         <!-- Start time row -->
-                         <div class="row mt-2">
-                            <label for="Start">Date</label>
-                            <input formControlName="datecard" type="date" id="Date" class="form-control"
+                        <div class="row mt-2">
+                            <label for="manual-date">Date</label>
+                            <input formControlName="datecard" type="date" id="manual-date" class="form-control"
+                                [attr.aria-invalid]="!!(manualForm.errors?.dateCheck || manualForm.errors?.midnightOvershoot)"
+                                aria-describedby="manual-date-error manual-range-error manual-save-help"
                                 max="{{defaultDate}}" required>
                         </div>
                         <div class="row mt-2">
-                            <label for="Start">Start Time</label>
-                            <input formControlName="timecardStart" type="time" id="Start" class="form-control"
+                            <label for="manual-start">Start Time</label>
+                            <input formControlName="timecardStart" type="time" id="manual-start" class="form-control"
+                                [attr.aria-invalid]="!!manualForm.errors?.midnightOvershoot" aria-describedby="manual-range-error manual-save-help"
                                 required>
                         </div>
                         <!-- End time row -->
                         <div class="row mt-2">
-                            <label for="End">End Time</label>
-                            <input formControlName="timecardEnd" type="time" id="End" class="form-control"
+                            <label for="manual-end">End Time</label>
+                            <input formControlName="timecardEnd" type="time" id="manual-end" class="form-control"
+                                [attr.aria-invalid]="!!manualForm.errors?.midnightOvershoot" aria-describedby="manual-range-error manual-save-help"
                                 required>
                         </div>
-                        <div *ngIf="manualForm.errors?.timeRange" class="row mt-2" style="max-width: 600px;">
-                            Because this entry passes through midnight, the end date will be set to {{nextDateManual}}.
-                        </div>
-                        <div *ngIf="manualForm.errors?.midnightOvershoot" class="row mt-2 errorText" style="max-width: 600px;">
-                            Please change your date to something earlier.
-                        </div>
+                        <app-feedback errorId="manual-range-error"
+                            [info]="manualForm.errors?.timeRange ? 'This entry ends the next day on ' + nextDateManual + '.' : ''"
+                            [error]="manualForm.errors?.midnightOvershoot ? 'An overnight entry starting today would end in the future. Choose an earlier date.' : ''"></app-feedback>
+                        <app-feedback errorId="manual-date-error"
+                            [error]="manualForm.errors?.dateCheck ? 'The date cannot be later than today.' : ''"></app-feedback>
                         <!-- Description row -->
                         <div class="row mt-2">
-                            <input formControlName="description" type="text" placeholder="Work Description"
+                            <label for="manual-description">Work Description (required)</label>
+                            <input id="manual-description" formControlName="description" type="text" placeholder="Work Description"
                                 class="form-control description-input" maxlength="250" required>
                         </div>
+                        <p id="manual-save-help" class="mt-2">Enter a description and a valid time range to enable Submit.</p>
                         <div class="d-grid d-md-flex justify-content-md-center">
                             <!-- For debugging purposes only -->
                             <!--<p>
@@ -123,9 +129,8 @@
                                 timecardEnd valid {{manualForm.controls.timecardEnd.valid}}
                                 description valid {{manualForm.controls.description.valid}}
                             </p>-->
-                            <!-- The reason why we are checking every individual field instead of the form to see if it is valid is because the form is only validated when you submit it -->
                             <button type="submit" class="btn btn-purple mt-2"
-                                [disabled]="(manualForm.errors?.fieldsCheck || manualForm.errors?.dateCheck)">Submit</button>
+                                [disabled]="!canSubmitManualEntry(manualForm)">Submit</button>
                         </div>
                     </form>
                 </div>
@@ -240,7 +245,8 @@
     <div class="row">
         <div class="col-12 col-md-6">
             <div *ngIf="pieChartLabels.length != 0" class="chart-container">
-                <canvas baseChart [type]="'pie'" [datasets]="pieChartDatasets" [labels]="pieChartLabels"
+                <p class="visually-hidden">Project time totals are listed in the Team Times table below.</p>
+                <canvas aria-hidden="true" baseChart [type]="'pie'" [datasets]="pieChartDatasets" [labels]="pieChartLabels"
                     [options]="pieChartOptions" [plugins]="pieChartPlugins" [legend]="pieChartLegend">
                 </canvas>
             </div>
@@ -319,7 +325,8 @@
         <div class="col-12 row">
             <div class="col-12 col-md-6">
                 <div *ngIf="pieChartLabels.length != 0" class="chart-container">
-                    <canvas baseChart [type]="'pie'" [datasets]="pieChartDatasets" [labels]="pieChartLabels"
+                    <p class="visually-hidden">Project time totals are listed in the Team Times table below.</p>
+                    <canvas aria-hidden="true" baseChart [type]="'pie'" [datasets]="pieChartDatasets" [labels]="pieChartLabels"
                         [options]="pieChartOptions" [plugins]="pieChartPlugins" [legend]="pieChartLegend">
                     </canvas>
                 </div>
@@ -347,40 +354,41 @@
                             </div>
                             <!-- Date row -->
                             <div class="row mt-2">
-                            <label for="Start">Date</label>
-                            <input formControlName="datecard" type="date" id="Date" class="form-control"
-                                max="{{defaultDate}}" required>
+                                <label for="instructor-date">Date</label>
+                                <input formControlName="datecard" type="date" id="instructor-date" class="form-control"
+                                    [attr.aria-invalid]="!!(instructorManualForm.errors?.dateCheck || instructorManualForm.errors?.midnightOvershoot)"
+                                    aria-describedby="instructor-date-error instructor-range-error instructor-save-help"
+                                    max="{{defaultDate}}" required>
                             </div>
                             <!-- Start time row -->
                             <div class="row mt-2">
-                                <label for="Start">Start Time</label>
-                                <input formControlName="timecardStart" type="time" id="Start" class="form-control"
-                                    required>
+                                <label for="instructor-start">Start Time</label>
+                                <input formControlName="timecardStart" type="time" id="instructor-start"
+                                    [attr.aria-invalid]="!!instructorManualForm.errors?.midnightOvershoot" aria-describedby="instructor-range-error instructor-save-help"
+                                    class="form-control" required>
                             </div>
                             <!-- End time row -->
                             <div class="row mt-2">
-                                <label for="End">End Time</label>
-                                <input formControlName="timecardEnd" type="time" id="End" class="form-control"
+                                <label for="instructor-end">End Time</label>
+                                <input formControlName="timecardEnd" type="time" id="instructor-end" class="form-control"
+                                    [attr.aria-invalid]="!!instructorManualForm.errors?.midnightOvershoot" aria-describedby="instructor-range-error instructor-save-help"
                                     required>
                             </div>
-                            <div *ngIf="instructorManualForm.errors?.timeRange" class="row mt-2" style="max-width: 600px;">
-                                Because this entry passes through midnight, the end date will be set to {{nextDateInstructor}}.
-                            </div>
-                            <div *ngIf="instructorManualForm.errors?.midnightOvershoot" 
-                                class="row mt-2 errorText" style="max-width: 600px;">
-                                Please change your date to something earlier.
-                            </div>
-                            <div *ngIf="instructorManualForm.errors?.dateCheck" class="row mt-2 errorText">
-                                The date entered is later than the current date.
-                            </div>
+                            <app-feedback errorId="instructor-range-error"
+                                [info]="instructorManualForm.errors?.timeRange ? 'This entry ends the next day on ' + nextDateInstructor + '.' : ''"
+                                [error]="instructorManualForm.errors?.midnightOvershoot ? 'An overnight entry starting today would end in the future. Choose an earlier date.' : ''"></app-feedback>
+                            <app-feedback errorId="instructor-date-error"
+                                [error]="instructorManualForm.errors?.dateCheck ? 'The date cannot be later than today.' : ''"></app-feedback>
                             <!-- Description row -->
                             <div class="row mt-2">
-                                <input formControlName="description" type="text" placeholder="Work Description"
+                                <label for="instructor-description">Work Description (required)</label>
+                                <input id="instructor-description" formControlName="description" type="text" placeholder="Work Description"
                                     class="form-control description-input" maxlength="250" required>
                             </div>
+                            <p id="instructor-save-help" class="mt-2">Select a student, enter a description and a valid time range to enable Submit.</p>
                             <div class="d-grid d-md-flex justify-content-md-center">
                                 <button type="submit" class="btn btn-purple mt-2"
-                                    [disabled]="!(!instructorManualForm.errors?.dateRange && instructorManualForm.controls.description.valid && instructorManualForm.controls.studentID.valid)">Submit</button>
+                                    [disabled]="!canSubmitManualEntry(instructorManualForm)">Submit</button>
                             </div>
                         </form>
                     </div>

@@ -235,17 +235,15 @@ export class ProjectComponent implements OnInit {
     }
 
     //This function returns the next day for displaying overnight times
-    get nextDateManual(): String {
-      const nextDate = new Date(this.manualForm.controls.datecard.value);
-      //I have no clue why +2 gets to the next day and not +1
-      nextDate.setDate(nextDate.getDate() + 2);
+    get nextDateManual(): string {
+      const nextDate = new Date(`${this.manualForm.controls.datecard.value}T00:00`);
+      nextDate.setDate(nextDate.getDate() + 1);
       return formatDate(nextDate.valueOf(), 'MM/dd/yyyy', 'en-US');
     }
 
-    get nextDateInstructor(): String {
-      const nextDate = new Date(this.instructorManualForm.controls.datecard.value);
-      //I have no clue why +2 gets to the next day and not +1
-      nextDate.setDate(nextDate.getDate() + 2);
+    get nextDateInstructor(): string {
+      const nextDate = new Date(`${this.instructorManualForm.controls.datecard.value}T00:00`);
+      nextDate.setDate(nextDate.getDate() + 1);
       return formatDate(nextDate.valueOf(), 'MM/dd/yyyy', 'en-US');
     }
 
@@ -487,9 +485,16 @@ export class ProjectComponent implements OnInit {
           });
     }
 
+    canSubmitManualEntry(form: FormGroup): boolean {
+        // timeRange is a next-day notice, not an error that should block overnight entries.
+        return !form.hasError('fieldsCheck') && !form.hasError('dateCheck') &&
+            !form.hasError('midnightOvershoot') &&
+            Object.values(form.controls).every(control => control.valid);
+    }
+
     manualSubmit(): void {
         // An extra check condition to prevent submission of the data if there are incomplete fields
-        if (this.manualForm.errors?.fieldsCheck || this.manualForm.errors?.dateCheck) {
+        if (!this.canSubmitManualEntry(this.manualForm)) {
             return;
         }
 
@@ -498,6 +503,9 @@ export class ProjectComponent implements OnInit {
         const endTime: string = this.manualForm.controls.timecardEnd.value;
         var dateStart = new Date(`${date}T${startTime}`);
         var dateEnd = new Date(`${date}T${endTime}`);
+        if (dateEnd <= dateStart) {
+            dateEnd.setDate(dateEnd.getDate() + 1);
+        }
 
         let req = {
             isManualEntry: true,
@@ -688,7 +696,7 @@ export class ProjectComponent implements OnInit {
 
     instructorManualSubmit() : void {
         // An extra check condition to prevent submission of the data unless for form is valid
-        if (this.instructorManualForm.errors?.dateCheck) {
+        if (!this.canSubmitManualEntry(this.instructorManualForm)) {
             return;
         }
 
@@ -697,6 +705,9 @@ export class ProjectComponent implements OnInit {
         const endTime: string = this.instructorManualForm.controls.timecardEnd.value;
         var dateStart = new Date(`${date}T${startTime}`);
         var dateEnd = new Date(`${date}T${endTime}`);
+        if (dateEnd <= dateStart) {
+            dateEnd.setDate(dateEnd.getDate() + 1);
+        }
 
         let req = {
             isManualEntry: true,

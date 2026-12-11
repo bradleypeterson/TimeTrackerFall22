@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, ElementRef, OnInit } from '@angular/core';
 import { UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { Location } from '@angular/common';
@@ -16,12 +16,14 @@ export class ResetpasswordComponent implements OnInit {
     userID!: number;
     resetForm!: UntypedFormGroup;
     errorMessage: string = "";
+    submitted = false;
 
     constructor(
         private activeRoute: ActivatedRoute,
         private location: Location,
         private http: HttpClient,
         private router: Router,
+        private element: ElementRef<HTMLElement>,
     ) {
         // This will grab values from the state variable of the navigate function we defined inside the users.ts component in the function NavToResetPassword().  This solution was found here https://stackoverflow.com/a/54365098
         console.log(JSON.stringify(this.router.getCurrentNavigation()?.extras.state));
@@ -36,9 +38,11 @@ export class ResetpasswordComponent implements OnInit {
     }
 
     onSubmit() {
+        this.submitted = true;
         // If th reset form is not valid
         if (!this.resetForm.valid) {
             this.errorMessage = "A password field has not been supplied";
+            this.element.nativeElement.querySelector<HTMLElement>('input.ng-invalid')?.focus();
             return;
         }
         this.errorMessage = "";
@@ -50,6 +54,7 @@ export class ResetpasswordComponent implements OnInit {
         if(pass1 !== pass2)
         {
             this.errorMessage = "Your passwords do not match";
+            this.element.nativeElement.querySelector<HTMLElement>('#exampleInputPassword2')?.focus();
             return;
         }
         this.errorMessage = "";

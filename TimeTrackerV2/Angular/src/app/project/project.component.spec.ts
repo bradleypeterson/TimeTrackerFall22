@@ -1,5 +1,6 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { ProjectComponent } from './project.component';
+import { FeedbackComponent } from '../accessibility/feedback.component';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { RouterTestingModule } from '@angular/router/testing';
 import { Router } from '@angular/router';
@@ -117,7 +118,7 @@ describe('ProjectComponent', () => {
     });
 
     // Mock localStorage
-    spyOn(localStorage, 'getItem').and.callFake(key =>
+    spyOn(localStorage, 'getItem').and.callFake((key: string) =>
       key === 'currentUser' ? JSON.stringify(mockUser) : null
     );
 
@@ -133,6 +134,7 @@ describe('ProjectComponent', () => {
     await TestBed.configureTestingModule({
       declarations: [ProjectComponent, TotalTimePipe],
       imports: [
+        FeedbackComponent,
         HttpClientTestingModule,
         RouterTestingModule,
         FormsModule,
@@ -183,9 +185,7 @@ describe('ProjectComponent', () => {
     fixture.detectChanges();
   });
 
-  afterEach(() => {
-    fixture.destroy();
-  });
+  afterEach(() => fixture.destroy());
 
   //Testing the component creation:
   it('should create', () => {
@@ -452,5 +452,134 @@ describe('ProjectComponent', () => {
         lastName: lastName,
       },
     });
+  });
+
+  it('keeps Start, Stop and Save working with the timer status message', fakeAsync(() => {
+    httpClient.post.and.returnValue(of({}));
+    spyOn(localStorage, 'setItem');
+    component.toggleTimer();
+    fixture.detectChanges();
+    tick(2000);
+    expect(component.TimerRunning).toBeTrue();
+    expect(fixture.nativeElement.textContent).toContain('Timer running.');
+    component.toggleTimer();
+    component.autoForm.controls.description.setValue('Reviewed project work');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="timer"]').getAttribute('aria-live')).toBe('off');
+    expect(fixture.nativeElement.textContent).toContain('Timer stopped at 00:00:02');
+    component.autoSubmit();
+    expect(httpClient.post).toHaveBeenCalledWith(
+      `${environment.apiURL}/api/clock/`,
+      jasmine.objectContaining({ isManualEntry: false, projectID: 1, description: 'Reviewed project work' }),
+      jasmine.any(Object)
+    );
+    expect(component.successMsg).toBe('Time entry saved.');
+    expect(component.timerStopped).toBeFalse();
+    tick();
+  }));
+
+  for (const instructor of [false, true]) {
+    const prefix = instructor ? 'instructor' : 'manual';
+
+    it(`describes future dates and submits a corrected ${prefix} entry`, fakeAsync(() => {
+      httpClient.post.and.returnValue(of({}));
+      component.instructor = instructor;
+      component.isProjectUser = !instructor;
+      component.manualTimeCardEntry = true;
+      fixture.detectChanges();
+      const form = instructor ? component.instructorManualForm : component.manualForm;
+      const submit = () => instructor ? component.instructorManualSubmit() : component.manualSubmit();
+      form.patchValue({
+        ...(instructor ? { studentID: 1 } : {}),
+        datecard: '2099-01-15', timecardStart: '12:00', timecardEnd: '13:00', description: 'Project work',
+      });
+      fixture.detectChanges();
+      tick();
+      fixture.detectChanges();
+      const date: HTMLInputElement = fixture.nativeElement.querySelector(`#${prefix}-date`);
+      const button = date.closest('form')!.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+      expect(date.labels![0].textContent).toContain('Date');
+      expect(date.getAttribute('aria-invalid')).toBe('true');
+      expect(date.getAttribute('aria-describedby')).toContain(`${prefix}-date-error`);
+      expect(fixture.nativeElement.querySelector(`#${prefix}-date-error`).textContent).toContain('cannot be later than today');
+      expect(button.disabled).toBeTrue();
+      submit();
+      expect(httpClient.post).not.toHaveBeenCalled();
+      form.controls.datecard.setValue('2025-01-15');
+      fixture.detectChanges();
+      expect(date.getAttribute('aria-invalid')).toBe('false');
+      expect(button.disabled).toBeFalse();
+      submit();
+      expect(httpClient.post).toHaveBeenCalledWith(
+        `${environment.apiURL}/api/clock/`,
+        jasmine.objectContaining({
+          isManualEntry: true, userID: 1, projectID: 1,
+          timeIn: new Date('2025-01-15T12:00').getTime(),
+          timeOut: new Date('2025-01-15T13:00').getTime(),
+        }),
+        jasmine.any(Object)
+      );
+      expect(form.controls.description.value).toBe('');
+      tick();
+    }));
+
+    it(`allows a past overnight ${prefix} entry but blocks one ending tomorrow`, fakeAsync(() => {
+      httpClient.post.and.returnValue(of({}));
+      component.instructor = instructor;
+      component.isProjectUser = !instructor;
+      component.manualTimeCardEntry = true;
+      fixture.detectChanges();
+      const form = instructor ? component.instructorManualForm : component.manualForm;
+      const submit = () => instructor ? component.instructorManualSubmit() : component.manualSubmit();
+      form.patchValue({
+        ...(instructor ? { studentID: 1 } : {}),
+        datecard: component.defaultDate, timecardStart: '23:00', timecardEnd: '01:00', description: 'Overnight work',
+      });
+      fixture.detectChanges();
+      tick();
+      fixture.detectChanges();
+      const end: HTMLInputElement = fixture.nativeElement.querySelector(`#${prefix}-end`);
+      const button = end.closest('form')!.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+      expect(end.type).toBe('time');
+      expect(end.labels![0].textContent).toContain('End Time');
+      expect(end.getAttribute('aria-invalid')).toBe('true');
+      expect(end.getAttribute('aria-describedby')).toContain(`${prefix}-range-error`);
+      expect(fixture.nativeElement.querySelector(`#${prefix}-range-error`).textContent).toContain('would end in the future');
+      expect(button.disabled).toBeTrue();
+      submit();
+      expect(httpClient.post).not.toHaveBeenCalled();
+      form.controls.datecard.setValue('2025-01-15');
+      fixture.detectChanges();
+      tick();
+      fixture.detectChanges();
+      expect(end.getAttribute('aria-invalid')).toBe('false');
+      expect(fixture.nativeElement.textContent).toContain('This entry ends the next day on 01/16/2025.');
+      expect(button.disabled).toBeFalse();
+      submit();
+      expect(httpClient.post).toHaveBeenCalledWith(
+        `${environment.apiURL}/api/clock/`,
+        jasmine.objectContaining({
+          isManualEntry: true, userID: 1, projectID: 1,
+          timeIn: new Date('2025-01-15T23:00').getTime(),
+          timeOut: new Date('2025-01-16T01:00').getTime(),
+        }),
+        jasmine.any(Object)
+      );
+      tick();
+    }));
+  }
+
+  it('keeps manual submission disabled until both times are supplied', () => {
+    component.manualTimeCardEntry = true;
+    fixture.detectChanges();
+    component.manualForm.controls.description.setValue('Project work');
+    component.manualForm.controls.datecard.setValue('2025-01-15');
+    component.manualForm.controls.timecardStart.setValue('12:00');
+    fixture.detectChanges();
+    const form: HTMLFormElement = fixture.nativeElement.querySelector('#manual-start').closest('form');
+    expect(form.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBeTrue();
+    component.manualForm.controls.timecardEnd.setValue('13:00');
+    fixture.detectChanges();
+    expect(form.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBeFalse();
   });
 });

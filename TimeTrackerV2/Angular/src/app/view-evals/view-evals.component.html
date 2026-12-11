@@ -4,7 +4,7 @@
     <button class="btn btn-secondary" (click)="backToCourse()">Back to Course</button>
   </div>
 
-  <div *ngIf="errorMessage" class="alert alert-danger">{{ errorMessage }}</div>
+  <app-feedback [error]="errorMessage"></app-feedback>
 
   <div *ngIf="!errorMessage && evaluations.length === 0" class="alert alert-info">
     No evaluations have been assigned in this course.
@@ -35,6 +35,7 @@
             <button
               *ngIf="evaluation.evalCompleted"
               class="btn btn-purple btn-sm"
+              [attr.aria-label]="'View evaluation for ' + evaluation.studentName + ' - ' + evaluation.projectName + ' - ' + evaluation.templateName"
               (click)="viewEvaluation(evaluation.assignedEvalID)"
             >
               View

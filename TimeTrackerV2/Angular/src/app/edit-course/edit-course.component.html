@@ -3,13 +3,18 @@
     <hr>
 
     <form [formGroup]="editCourseForm" (ngSubmit)="onSubmit()">
-        <p class="errorText">{{ errMsg }}</p>
+        <app-feedback [error]="errMsg" errorId="course-errors"></app-feedback>
+        <p id="course-help">Complete all required fields to enable Save Changes.</p>
 
         <div class="form-group">
-            <input id="courseName" formControlName="courseName" type="text" class="form-control" name="courseName" placeholder="Course Name" ng-model="course.courseName" required>
+            <label for="courseName">Course Name (required)</label>
+            <input id="courseName" formControlName="courseName" type="text" class="form-control" name="courseName" placeholder="Course Name" ng-model="course.courseName" required
+                aria-describedby="course-errors course-help" [attr.aria-invalid]="editCourseForm.controls.courseName.touched && editCourseForm.controls.courseName.invalid">
         </div>
         <div class="form-group">
-            <input id="description" formControlName="description" type="text" class="form-control" name="description" placeholder="Course Description" ng-model="course.description" required>
+            <label for="description">Course Description (required)</label>
+            <input id="description" formControlName="description" type="text" class="form-control" name="description" placeholder="Course Description" ng-model="course.description" required
+                aria-describedby="course-errors course-help" [attr.aria-invalid]="editCourseForm.controls.description.touched && editCourseForm.controls.description.invalid">
         </div>
         <div class="form-group">
             <input id="isActive" formControlName="isActive" type="checkbox" class="form-check-input" name="isActive" ng-model="course.isActive">
@@ -17,7 +22,7 @@
         </div>
 
         <div class="form-group" *ngIf="currentUser?.type === 'admin' && course?.courseID">
-            <label for="instructorID">Instructor</label>
+            <label for="instructorID">Instructor (required)</label>
             <select id="instructorID" formControlName="instructorID" class="form-control" required>
                 <option *ngIf="!hasCurrentInstructor" [value]="instructorID">Current assignment (User #{{ instructorID }})</option>
                 <option *ngFor="let instructor of instructors" [value]="instructor.userID">{{ instructor.firstName }} {{ instructor.lastName }}</option>

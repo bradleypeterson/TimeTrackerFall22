@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { NgxPaginationModule } from 'ngx-pagination';
 import { DashboardComponent } from './dashboard.component';
+import { FeedbackComponent } from '../accessibility/feedback.component';
 import { environment } from '../../environments/environment';
 
 describe('Dashboard role capabilities', () => {
@@ -14,7 +15,7 @@ describe('Dashboard role capabilities', () => {
     savedUser = localStorage.getItem('currentUser');
     await TestBed.configureTestingModule({
       declarations: [DashboardComponent],
-      imports: [CommonModule, HttpClientTestingModule, NgxPaginationModule],
+      imports: [CommonModule, HttpClientTestingModule, NgxPaginationModule, FeedbackComponent],
       providers: [{ provide: Router, useValue: {
         navigate: jasmine.createSpy('navigate'),
         getCurrentNavigation: () => null,

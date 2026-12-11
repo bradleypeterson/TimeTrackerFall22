@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpClient, HttpClientModule } from '@angular/common/http';
 import { Router, ActivatedRoute } from '@angular/router';
 import { EditTimecardComponent } from './edit-timecard.component';
+import { FeedbackComponent } from '../accessibility/feedback.component';
 import {
   FormsModule,
   ReactiveFormsModule,
@@ -67,7 +68,7 @@ describe('EditTimecardComponent', () => {
       .and.returnValue(of([mockTimecard]));
 
     await TestBed.configureTestingModule({
-      imports: [HttpClientModule, FormsModule, ReactiveFormsModule],
+      imports: [HttpClientModule, FormsModule, ReactiveFormsModule, FeedbackComponent],
       declarations: [EditTimecardComponent],
       providers: [
         { provide: HttpClient, useValue: httpClient },

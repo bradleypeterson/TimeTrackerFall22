@@ -1,56 +1,110 @@
 <div class="manage-evals">
-  <div class="d-flex justify-content-between align-items-center mb-3">
+  <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start gap-3 mb-3">
     <div>
       <h2>Manage Evaluation Forms</h2>
       <p>Choose a form to edit its questions, or create a new form.</p>
     </div>
-    <button type="button" class="btn btn-purple btn-courses" (click)="openNewFormWizard()">
+    <button type="button" class="btn btn-purple btn-courses" [disabled]="isSaving" (click)="openNewFormWizard()">
       Create Evaluation Form
     </button>
   </div>
 
-  <div *ngIf="statusMessage" class="alert alert-success">{{ statusMessage }}</div>
-  <div *ngIf="errorMessage" class="alert alert-danger">{{ errorMessage }}</div>
+  <app-feedback [success]="showModal || showRenameModal || showQuestionModal ? '' : statusMessage"
+    [error]="showModal || showRenameModal || showQuestionModal ? '' : (templateLoadError || errorMessage)"></app-feedback>
+
+  <div class="row g-2 align-items-end mb-3">
+    <div class="col-12 col-sm">
+      <label for="form-search" class="form-label">Search forms by name</label>
+      <input id="form-search" type="search" class="form-control" [(ngModel)]="formSearch"
+        placeholder="Enter a form name" aria-describedby="form-results-count" />
+    </div>
+    <div class="col-12 col-sm-4">
+      <label for="form-status-filter" class="form-label">Form status</label>
+      <select id="form-status-filter" class="form-select" [(ngModel)]="formStatusFilter">
+        <option value="all">All forms</option>
+        <option value="active">Active only</option>
+        <option value="archived">Archived only</option>
+      </select>
+    </div>
+    <div class="col-12 col-sm-auto">
+      <button type="button" class="btn btn-outline-secondary" (click)="clearFormFilters()"
+        [disabled]="!formSearch && formStatusFilter === 'all'">Clear Filters</button>
+    </div>
+  </div>
+
+  <p role="status">{{ loadingTemplates ? 'Loading evaluation forms...' : '' }}</p>
+  <div *ngIf="templateLoadError">
+    <button type="button" class="btn btn-outline-danger btn-sm ms-2" (click)="loadTemplates()">Retry</button>
+  </div>
+  <p id="form-results-count" class="form-results-count" role="status" aria-atomic="true">
+    {{ !loadingTemplates && !templateLoadError ? 'Showing ' + filteredTemplates.length + ' of ' + templates.length + ' forms.' : '' }}
+  </p>
+  <ng-container *ngIf="!loadingTemplates && !templateLoadError">
+    <div *ngIf="templates.length === 0" class="alert alert-info">
+      No evaluation forms yet. Select Create Evaluation Form to begin.
+    </div>
+    <div *ngIf="templates.length > 0 && filteredTemplates.length === 0" class="alert alert-info">
+      No forms match your search and status filter. Try another name or clear the filters.
+    </div>
+  </ng-container>
 
   <div class="row">
     <div class="col-md-4 mb-3">
-      <h3>Active Forms</h3>
-      <div *ngIf="templates.length === 0" class="alert alert-info">
-        No evaluation forms yet. Create one to begin.
-      </div>
-      <div *ngFor="let template of templates" class="card mb-2" [class.border-primary]="selectedTemplateId === template.templateID" [hidden]="template.isArchived">
-        <div class="card-body">
-          <h5 class="card-title">{{ template.templateName }}</h5>
-          <button type="button" class="btn btn-purple btn-sm me-2" (click)="selectTemplate(template)">
-            Edit Questions
-          </button>
-          <button type="button" class="btn btn-outline-secondary btn-sm me-2" (click)="openRenameModal(template)">
-            Rename
-          </button>
-          <button type="button" class="btn btn-outline-danger btn-sm" (click)="archiveTemplate(template)">
-            Archive
-          </button>
-        </div>
-      </div>
-      <h3 class="mt-4">Archived Forms</h3>
-      <div *ngFor="let template of templates" class="card mb-2" [hidden]="!template.isArchived">
-        <div class="card-body">
-          <h5 class="card-title">{{ template.templateName }}</h5>
-          <span class="badge bg-secondary">Archived</span>
-        </div>
-      </div>
+      <ng-container *ngIf="!loadingTemplates && !templateLoadError">
+        <section *ngIf="formStatusFilter !== 'archived'" aria-labelledby="active-forms-heading">
+          <h3 id="active-forms-heading">Active Forms ({{ activeTemplates.length }})</h3>
+          <p class="form-section-note">Available to edit and assign from an active course.</p>
+          <div *ngIf="templates.length > 0 && activeTemplates.length === 0" class="alert alert-info">
+            No active forms yet. Select Create Evaluation Form to create one.
+          </div>
+          <div *ngFor="let template of filteredActiveTemplates" class="card form-card mb-2"
+            [class.border-primary]="selectedTemplateId === template.templateID">
+            <div class="card-body">
+              <span class="badge bg-success mb-2">Active</span>
+              <h4 class="card-title">{{ template.templateName }}</h4>
+              <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-purple btn-sm" [disabled]="isSaving" (click)="selectTemplate(template)">
+                  Edit Questions
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="isSaving" (click)="openRenameModal(template)">
+                  Rename
+                </button>
+                <button type="button" class="btn btn-outline-danger btn-sm" [disabled]="isSaving" (click)="archiveTemplate(template)">
+                  Archive
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section *ngIf="formStatusFilter !== 'active'" class="mt-4" aria-labelledby="archived-forms-heading">
+          <h3 id="archived-forms-heading">Archived Forms ({{ archivedTemplates.length }})</h3>
+          <p class="form-section-note">Kept for history. Archived forms cannot be edited or assigned again.</p>
+          <div *ngIf="templates.length > 0 && archivedTemplates.length === 0" class="alert alert-info">
+            No archived forms. Forms you archive will appear here.
+          </div>
+          <div *ngFor="let template of filteredArchivedTemplates" class="card form-card archived-form mb-2">
+            <div class="card-body">
+              <span class="badge bg-secondary mb-2">Archived</span>
+              <h4 class="card-title mb-0">{{ template.templateName }}</h4>
+            </div>
+          </div>
+        </section>
+      </ng-container>
     </div>
 
     <div class="col-md-8">
       <div *ngIf="!selectedTemplateId" class="form-container">
         <h3>Select an evaluation form</h3>
-        <p>Choose a form on the left to add or edit its questions.</p>
+        <p>Choose an active form from the list to add or edit its questions.</p>
       </div>
 
       <div *ngIf="selectedTemplateId" class="form-container">
+        <span class="badge bg-success mb-2">Active form selected</span>
         <h3>Edit Questions for {{ selectedTemplateName }}</h3>
         <p>Add Question saves a new question immediately. Save All Changes saves edits to existing questions.</p>
+        <p role="status">{{ loadingQuestions ? 'Loading questions...' : isSaving ? 'Saving changes. Please wait.' : '' }}</p>
 
+        <fieldset aria-label="Evaluation questions" [disabled]="loadingQuestions || isSaving" [attr.aria-busy]="loadingQuestions || isSaving">
         <div *ngFor="let question of selectedTemplateQuestions; let i = index" class="question-container">
           <label for="question-text-{{ i }}">Question</label>
           <textarea id="question-text-{{ i }}" class="form-control" [(ngModel)]="question.questionText" name="questionText-{{ i }}"></textarea>
@@ -65,40 +119,44 @@
           </button>
         </div>
 
-        <div *ngIf="selectedTemplateQuestions.length === 0" class="alert alert-info">
+        <div *ngIf="!loadingQuestions && selectedTemplateQuestions.length === 0" class="alert alert-info">
           This form has no questions yet. Add the first question below.
         </div>
+        </fieldset>
 
         <div class="question-btns">
-          <button type="button" class="btn btn-purple btn-courses" (click)="showQuestionModal = true">Add Question</button>
-          <button *ngIf="selectedTemplateQuestions.length > 0" type="button" class="btn btn-purple submit-btn" (click)="submitAllUpdates()">Save All Changes</button>
+          <button type="button" class="btn btn-purple btn-courses" [disabled]="loadingQuestions || isSaving" (click)="openQuestionModal()">Add Question</button>
+          <button *ngIf="selectedTemplateQuestions.length > 0" type="button" class="btn btn-purple submit-btn" [disabled]="loadingQuestions || isSaving" (click)="submitAllUpdates()">Save All Changes</button>
         </div>
       </div>
     </div>
   </div>
 
-  <div class="modal" *ngIf="showModal">
+  <dialog class="eval-dialog" *ngIf="showModal" [appModal]="newFormStep" aria-modal="true"
+    aria-labelledby="new-form-title" [attr.aria-busy]="isSaving"
+    (cancel)="$event.preventDefault(); cancelNewFormWizard()">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 *ngIf="newFormStep === 'name'">New Evaluation Form - Step 1 of 2</h5>
-        <h5 *ngIf="newFormStep === 'questions'">New Evaluation Form - Step 2 of 2</h5>
+        <h2 id="new-form-title">New Evaluation Form - Step {{ newFormStep === 'name' ? 1 : 2 }} of 2</h2>
         <button
-          *ngIf="newFormStep === 'name'"
           type="button"
           class="btn-close"
+          aria-label="Close new evaluation form"
+          [disabled]="isSaving"
           (click)="cancelNewFormWizard()"
         ></button>
       </div>
 
       <div *ngIf="newFormStep === 'name'" class="modal-body">
         <label for="template-name">Form Name</label>
-        <input type="text" id="template-name" class="form-control" [(ngModel)]="newTemplateName" name="newTemplateName" />
-        <div *ngIf="errorMessage" class="alert alert-danger mt-3 mb-0">{{ errorMessage }}</div>
+        <input type="text" id="template-name" class="form-control" [(ngModel)]="newTemplateName" name="newTemplateName"
+          [attr.aria-invalid]="validationAttempted && !newTemplateName.trim()"
+          autofocus aria-required="true" aria-describedby="new-form-errors" [disabled]="isSaving" />
       </div>
 
       <div *ngIf="newFormStep === 'name'" class="modal-footer">
-        <button type="button" class="btn btn-purple btn-courses" (click)="createTemplate()">Next</button>
-        <button type="button" class="btn btn-secondary" (click)="cancelNewFormWizard()">Cancel</button>
+        <button type="button" class="btn btn-purple btn-courses" [disabled]="isSaving" (click)="createTemplate()">Next</button>
+        <button type="button" class="btn btn-secondary" [disabled]="isSaving" (click)="cancelNewFormWizard()">Cancel</button>
       </div>
 
       <div *ngIf="newFormStep === 'questions'" class="modal-body">
@@ -106,6 +164,8 @@
           Add at least one question to <strong>{{ selectedTemplateName }}</strong>.
           You can add more questions before saving the form.
         </p>
+        <p id="new-form-help">The form and added questions are saved immediately. Add at least one question to finish.
+          Closing keeps saved work in Active Forms, but discards the question text you have not added.</p>
 
         <label for="new-form-question-type">Response Type</label>
         <select
@@ -113,8 +173,13 @@
           class="form-select"
           [(ngModel)]="newQuestionType"
           name="newFormQuestionType"
+          [attr.aria-invalid]="validationAttempted && !newQuestionType"
+          autofocus
+          aria-required="true"
+          aria-describedby="new-form-help new-form-errors"
+          [disabled]="isSaving"
         >
-          <option value="" disabled>Select Type</option>
+          <option value="">Select Type</option>
           <option *ngFor="let questionType of questionTypes" [value]="questionType">{{ questionType }}</option>
         </select>
 
@@ -125,68 +190,85 @@
           class="form-control"
           [(ngModel)]="newQuestionText"
           name="newFormQuestionText"
+          [attr.aria-invalid]="validationAttempted && !newQuestionText.trim()"
+          aria-required="true"
+          aria-describedby="new-form-errors"
+          [disabled]="isSaving"
         />
 
-        <div *ngIf="newFormQuestionCount > 0" class="alert alert-success mt-3 mb-0">
+        <p *ngIf="newFormQuestionCount > 0" class="mt-3 mb-0">
           {{ newFormQuestionCount }} question{{ newFormQuestionCount === 1 ? '' : 's' }} added.
-        </div>
-        <div *ngIf="errorMessage" class="alert alert-danger mt-3 mb-0">{{ errorMessage }}</div>
+        </p>
       </div>
 
       <div *ngIf="newFormStep === 'questions'" class="modal-footer wizard-actions">
-        <button type="button" class="btn btn-purple btn-courses" (click)="addQuestion()">
+        <button type="button" class="btn btn-purple btn-courses" [disabled]="isSaving || loadingQuestions" (click)="addQuestion()">
           {{ newFormQuestionCount > 0 ? 'Add Another Question' : 'Add Question' }}
         </button>
         <button
           type="button"
           class="btn btn-success"
-          [disabled]="newFormQuestionCount === 0"
+          [disabled]="newFormQuestionCount === 0 || isSaving"
+          aria-describedby="new-form-help"
           (click)="finishNewForm()"
         >
           Save Form
         </button>
+        <button type="button" class="btn btn-secondary" [disabled]="isSaving" (click)="cancelNewFormWizard()">Close</button>
       </div>
+      <app-feedback [error]="errorMessage" [success]="statusMessage" errorId="new-form-errors"></app-feedback>
+      <p role="status" aria-atomic="true">{{ isSaving ? 'Saving. Please wait.' : '' }}</p>
     </div>
-  </div>
+  </dialog>
 
-  <div class="modal" *ngIf="showRenameModal">
+  <dialog class="eval-dialog" *ngIf="showRenameModal" appModal aria-modal="true" aria-labelledby="rename-form-title"
+    (cancel)="$event.preventDefault(); closeRenameModal()">
     <div class="modal-content">
       <div class="modal-header">
-        <h5>Rename Evaluation Form</h5>
-        <button type="button" class="btn-close" (click)="showRenameModal = false"></button>
+        <h2 id="rename-form-title">Rename Evaluation Form</h2>
+        <button type="button" class="btn-close" aria-label="Close rename form" [disabled]="isSaving" (click)="closeRenameModal()"></button>
       </div>
       <div class="modal-body">
         <label for="rename-template-name">Form Name</label>
-        <input type="text" id="rename-template-name" class="form-control" [(ngModel)]="renameTemplateName" name="renameTemplateName" />
-        <div *ngIf="errorMessage" class="alert alert-danger mt-3 mb-0">{{ errorMessage }}</div>
+        <input type="text" id="rename-template-name" class="form-control" [(ngModel)]="renameTemplateName" name="renameTemplateName"
+          [attr.aria-invalid]="validationAttempted && !renameTemplateName.trim()"
+          autofocus aria-required="true" aria-describedby="rename-form-errors" [disabled]="isSaving" />
+        <app-feedback [error]="errorMessage" errorId="rename-form-errors"></app-feedback>
+        <p role="status" aria-atomic="true">{{ isSaving ? 'Saving. Please wait.' : '' }}</p>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-purple btn-courses" (click)="renameTemplate()">Save Name</button>
-        <button type="button" class="btn btn-secondary" (click)="showRenameModal = false">Cancel</button>
+        <button type="button" class="btn btn-purple btn-courses" [disabled]="isSaving" (click)="renameTemplate()">Save Name</button>
+        <button type="button" class="btn btn-secondary" [disabled]="isSaving" (click)="closeRenameModal()">Cancel</button>
       </div>
     </div>
-  </div>
+  </dialog>
 
-  <div class="modal" *ngIf="showQuestionModal">
+  <dialog class="eval-dialog" *ngIf="showQuestionModal" appModal aria-modal="true" aria-labelledby="add-question-title"
+    (cancel)="$event.preventDefault(); closeQuestionModal()">
     <div class="modal-content">
       <div class="modal-header">
-        <h5>Add Question</h5>
-        <button type="button" class="btn-close" (click)="showQuestionModal = false"></button>
+        <h2 id="add-question-title">Add Question</h2>
+        <button type="button" class="btn-close" aria-label="Close add question" [disabled]="isSaving" (click)="closeQuestionModal()"></button>
       </div>
       <div class="modal-body">
         <label for="question-type">Response Type</label>
-        <select id="question-type" class="form-select" [(ngModel)]="newQuestionType" name="newQuestionType">
+        <select id="question-type" class="form-select" [(ngModel)]="newQuestionType" name="newQuestionType"
+          [attr.aria-invalid]="validationAttempted && !newQuestionType"
+          autofocus aria-required="true" aria-describedby="add-question-errors" [disabled]="isSaving">
           <option value="" disabled>Select Type</option>
           <option *ngFor="let questionType of questionTypes" [value]="questionType">{{ questionType }}</option>
         </select>
         <label for="new-question-text" class="mt-2">Question</label>
-        <input type="text" id="new-question-text" class="form-control" [(ngModel)]="newQuestionText" name="newQuestionText" />
-        <div *ngIf="errorMessage" class="alert alert-danger mt-3 mb-0">{{ errorMessage }}</div>
+        <input type="text" id="new-question-text" class="form-control" [(ngModel)]="newQuestionText" name="newQuestionText"
+          [attr.aria-invalid]="validationAttempted && !newQuestionText.trim()"
+          aria-required="true" aria-describedby="add-question-errors" [disabled]="isSaving" />
+        <app-feedback [error]="errorMessage" errorId="add-question-errors"></app-feedback>
+        <p role="status" aria-atomic="true">{{ isSaving ? 'Saving. Please wait.' : '' }}</p>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-purple btn-courses" (click)="addQuestion()">Add Question</button>
-        <button type="button" class="btn btn-secondary" (click)="showQuestionModal = false">Cancel</button>
+        <button type="button" class="btn btn-purple btn-courses" [disabled]="isSaving" (click)="addQuestion()">Add Question</button>
+        <button type="button" class="btn btn-secondary" [disabled]="isSaving" (click)="closeQuestionModal()">Cancel</button>
       </div>
     </div>
-  </div>
+  </dialog>
 </div>

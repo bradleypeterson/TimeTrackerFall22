@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { LoginComponent } from './login.component';
+import { FeedbackComponent } from '../accessibility/feedback.component';
 import { of } from 'rxjs';
 import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
@@ -23,7 +24,7 @@ describe('LoginComponent', () => {
     spyOn(localStorage, 'removeItem');
 
     await TestBed.configureTestingModule({
-      imports: [FormsModule, ReactiveFormsModule, RouterTestingModule],
+      imports: [FormsModule, ReactiveFormsModule, RouterTestingModule, FeedbackComponent],
       declarations: [LoginComponent],
       providers: [
         { provide: HttpClient, useValue: httpClient },

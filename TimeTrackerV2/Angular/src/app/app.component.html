@@ -1,12 +1,13 @@
 <!-- Toolbar -->
-<div class="navbar navbar-expand-lg sticky-top">
-  <a class="navbar-left">
+<a href="#main-content" class="skip-link" (click)="$event.preventDefault(); focusMain()">Skip to main content</a>
+<nav aria-label="Main navigation" class="navbar navbar-expand-lg sticky-top" (keydown.escape)="closeNavigation($event)">
+  <span class="navbar-left">
     <img
       height="40"
       alt="Time Tracker Logo"
       src="../assets/Images/TimeTrackerLogo.png"
     />
-  </a>
+  </span>
   <button
     class="navbar-toggler custom-toggler"
     type="button"
@@ -165,8 +166,8 @@
       </div>
     </div>
   </div>
-</div>
+</nav>
 
-<div class="container mt-2 navbar-content">
+<main id="main-content" tabindex="-1" class="container mt-2 navbar-content">
   <router-outlet></router-outlet>
-</div>
+</main>
