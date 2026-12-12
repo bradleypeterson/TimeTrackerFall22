@@ -1,5 +1,56 @@
 # TimeTrackerV2
-More documentation is found in the docs folder, 
+
+## Admin-assisted password recovery — Fall 2026 Handoff
+
+**Status:** Implemented and tested locally. Integration with the latest main branch and hosted server testing remain pending.
+
+### Current functionality
+
+Users who forget their password select **Forgot Password** and submit a **Contact Admin** request. Signed-in users who know their current password can still change it themselves.
+
+New requests appear under **Unresolved Issues** in **View Issues**. A red notification badge displays the number of unresolved requests. The count decreases when an issue is resolved and increases when an issue is reopened.
+
+Admins can use **Reply by email** to open their email application and follow up with the requester. Replies go to the admin's inbox and do not appear in View Issues. Changing the request status does not send an automatic email.
+
+### Known limitation
+
+An authorized admin can reset a user's password, but the process for verifying the user's identity and securely restoring account access still needs approval.
+
+Do not send replacement passwords by email or include them in View Issues. Keep the request unresolved until the user can securely regain access.
+
+### Verified locally
+
+- Login and logout functionality.
+- Forgot Password redirects to Contact Admin.
+- Account help request submission.
+- Requests appear in View Issues.
+- Notification badge updates when issues are resolved or reopened.
+- Admin password reset for a test account.
+- Successful login using the replacement password.
+
+### Remaining work for the next team
+
+- Integrate the account recovery branch with the latest main branch.
+- Resolve merge conflicts while preserving the existing deployment, database persistence, and accessibility improvements.
+- Confirm an approved identity verification and secure account recovery process with Weber State.
+- Review authentication and administrator permissions.
+- Retest the combined application locally.
+- Test the recovery workflow on the new Weber server.
+
+### Source code and documentation
+
+- Branch: `su-sprint6-account-help`
+- [PR #46 — Password recovery and admin-assisted email setup](https://github.com/bradleypeterson/TimeTrackerFall22/pull/46)
+- [Draft PR #53 — Admin-assisted password recovery and handoff](https://github.com/bradleypeterson/TimeTrackerFall22/pull/53)
+- [Detailed recovery guide](TimeTrackerV2/docs/admin-assisted-password-recovery.md)
+
+Integration with the latest main branch was attempted, but several merge conflicts were identified. The unfinished merge was canceled to preserve the existing work. The implementation remains available in the branch and draft pull request for the next development team.
+
+For current Docker configuration, admin account creation, database persistence, and server setup, refer to the latest README and deployment documentation on the main branch.
+
+
+for the workflow and test details.
+
 ## Time Tracker 23 Hand-Off Document
 This is a pure Angular version of Weber State's TimeTracker App. Currently supports user registration and basic clock-in/clock-out.
 
@@ -98,11 +149,10 @@ The -d parameter will remove trailing logs, so omit it if you'd like logs to app
   - `pipes`: Parses time in milliseconds into hours, minutes, and seconds.
   - `project`: Displays time log information for groups; users can view and add time entries for their projects.
   - `register`: Registration page for new users to create student or instructor accounts.
-  - `resetpassword`: Enables users to reset their own passwords. Admins can also reset passwords for other users.
+  - `resetpassword`: Signed-in users who know their current password can change it. Users who forget it must submit a 
+    **Contact Admin** request for an authorized admin to handle.
   - `user`: Currently not in use.
   - `user-profile`: Displays the user’s name, pronouns, contact, and bio. Accessible through the navbar.
   - `users`: Allows admins to view and manage all users, including setting active/inactive status and changing user types.
   - `view-eval`, `view-evals`: Currently not in use.
   - `view-report`: Gathers all timecard information for each student in a project.
-
-

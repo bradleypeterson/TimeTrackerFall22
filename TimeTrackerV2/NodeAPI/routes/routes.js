@@ -28,13 +28,11 @@ router.post('/logout', (req, res) => {
 // Limit repeated requests to recovery endpoints.
 const { rateLimit } = require('express-rate-limit');
 
-// Import handlers for requesting and confirming recovery-email verification. and password reset.
+// Import handlers for recovery-email setup and verification.
 const {
     RequestRecoveryEmailVerification,
     VerifyRecoveryEmail,
-    RequestPasswordReset,
     GetRecoveryEmailStatus,
-    ResetPasswordWithToken,
 } = require('./controllers/RecoveryControllers');
 
 //#region Controller imports (imports everything inside the {} to this file)
@@ -85,6 +83,8 @@ const {
  } = require("./controllers/MiscellaneousControllers");
 
  const {
+    RequireIssueAdmin,
+    CreateAccountHelpRequest,
     CreateBugReport,
     GetUnresolvedIssues,
     GetResolvedIssues,
@@ -227,14 +227,21 @@ router.get("/UsersPendingApproval", GetUsersPendingApproval);
 
 //#region Bug Report routes
 router.post("/CreateBugReport", CreateBugReport);
+router.post('/account-help', rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { message: 'Too many help requests. Please try again later.' },
+}), CreateAccountHelpRequest);
 
-router.get("/getUnresolvedIssues", GetUnresolvedIssues);
+router.get("/getUnresolvedIssues", RequireIssueAdmin, GetUnresolvedIssues);
 
-router.get("/getResolvedIssues", GetResolvedIssues);
+router.get("/getResolvedIssues", RequireIssueAdmin, GetResolvedIssues);
 
-router.post("/markIssueResolved", MarkIssueResolved);
+router.post("/markIssueResolved", RequireIssueAdmin, MarkIssueResolved);
 
-router.post("/markIssueUnresolved", MarkIssueUnresolved);
+router.post("/markIssueUnresolved", RequireIssueAdmin, MarkIssueUnresolved);
 
 //#endregion
 
@@ -356,25 +363,11 @@ router.post(
     VerifyRecoveryEmail
 );
 
-// Request a reset link using the account's username.
-router.post(
-    '/recovery/request-reset',
-    recoveryLimiter,
-    RequestPasswordReset
-);
-
 // Require owner/admin credentials before returning recovery-email details.
 router.post(
     '/recovery/status',
     recoveryLimiter,
     GetRecoveryEmailStatus
-);
-
-// Validate the recovery token and save the new password.
-router.post(
-    '/recovery/reset-password',
-    recoveryLimiter,
-    ResetPasswordWithToken
 );
 
 //#endregion
