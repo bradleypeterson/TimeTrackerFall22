@@ -42,6 +42,12 @@ Bash on Linux:
 IFS= read -r -s -p 'Enter administrator password: ' admin_password
 ```
 
+PowerShell on Windows:
+
+```powershell
+$admin_password = Read-Host -Prompt 'Enter administrator password' -AsSecureString
+```
+
 After entering the password and returning to the shell prompt, run the commands for your setup. For local Docker development:
 
 ```bash
@@ -54,6 +60,13 @@ For the restricted deployment, use this block instead:
 ```bash
 printf '%s\n' "$admin_password" | docker compose -f compose.production.yml exec -T node node scripts/create-admin.js pr-test-admin
 unset admin_password
+```
+
+On Windows:
+```powershell
+$plain = [System.Net.NetworkCredential]::new('', $admin_password).Password
+$plain | docker compose exec -T node node scripts/create-admin.js local-admin
+Remove-Variable plain, admin_password
 ```
 
 `local-admin` and `pr-test-admin` are example usernames. There is no default account. The script rejects a duplicate username without replacing it. The Zsh prompt and restricted deployment command were successfully tested; the Bash prompt uses Bash's syntax and was not separately recorded as tested.
