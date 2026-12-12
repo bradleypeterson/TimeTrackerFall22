@@ -1,26 +1,54 @@
 # TimeTrackerV2
 
-## Admin-assisted password recovery
+## Admin-assisted password recovery — Fall 2026 Handoff
 
-Users who forget their password select **Forgot Password** and submit a
-**Contact Admin** request. Signed-in users who know their current password
-can still change it themselves.
+**Status:** Implemented and tested locally. Integration with the latest main branch and hosted server testing remain pending.
 
-New requests appear under **Unresolved Issues** in **View Issues**. Admins
-can use **Reply by email** to open their email app and follow up. Replies go
-to the admin’s inbox and do not appear in View Issues. Changing the request
-status does not send an automatic email.
+### Current functionality
 
-**Known limitation:** An authorized admin can reset a password, but the
-process for verifying the student’s identity and restoring access still
-needs approval. Do not send replacement passwords by email or put them in
-View Issues. Keep the request unresolved until the student can sign in,
-then mark it resolved. Reopen it if more work is needed.
+Users who forget their password select **Forgot Password** and submit a **Contact Admin** request. Signed-in users who know their current password can still change it themselves.
 
-- **Verified locally:** Forgot Password opened Contact Admin, the submitted request appeared in View Issues, an authorized admin reset the test account’s password, and the test user signed in successfully with the new password.
-- **Pending:** Confirm the identity verification and access handoff process, then test the workflow on the Weber server once authorized access is available.
+New requests appear under **Unresolved Issues** in **View Issues**. A red notification badge displays the number of unresolved requests. The count decreases when an issue is resolved and increases when an issue is reopened.
 
-See the [recovery guide](TimeTrackerV2/docs/admin-assisted-password-recovery.md)
+Admins can use **Reply by email** to open their email application and follow up with the requester. Replies go to the admin's inbox and do not appear in View Issues. Changing the request status does not send an automatic email.
+
+### Known limitation
+
+An authorized admin can reset a user's password, but the process for verifying the user's identity and securely restoring account access still needs approval.
+
+Do not send replacement passwords by email or include them in View Issues. Keep the request unresolved until the user can securely regain access.
+
+### Verified locally
+
+- Login and logout functionality.
+- Forgot Password redirects to Contact Admin.
+- Account help request submission.
+- Requests appear in View Issues.
+- Notification badge updates when issues are resolved or reopened.
+- Admin password reset for a test account.
+- Successful login using the replacement password.
+
+### Remaining work for the next team
+
+- Integrate the account recovery branch with the latest main branch.
+- Resolve merge conflicts while preserving the existing deployment, database persistence, and accessibility improvements.
+- Confirm an approved identity verification and secure account recovery process with Weber State.
+- Review authentication and administrator permissions.
+- Retest the combined application locally.
+- Test the recovery workflow on the new Weber server.
+
+### Source code and documentation
+
+- Branch: `su-sprint6-account-help`
+- [PR #46 — Password recovery and admin-assisted email setup](https://github.com/bradleypeterson/TimeTrackerFall22/pull/46)
+- [Draft PR #53 — Admin-assisted password recovery and handoff](https://github.com/bradleypeterson/TimeTrackerFall22/pull/53)
+- [Detailed recovery guide](TimeTrackerV2/docs/admin-assisted-password-recovery.md)
+
+Integration with the latest main branch was attempted, but several merge conflicts were identified. The unfinished merge was canceled to preserve the existing work. The implementation remains available in the branch and draft pull request for the next development team.
+
+For current Docker configuration, admin account creation, database persistence, and server setup, refer to the latest README and deployment documentation on the main branch.
+
+
 for the workflow and test details.
 
 ## Time Tracker 23 Hand-Off Document
